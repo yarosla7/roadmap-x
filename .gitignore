@@ -1,0 +1,5 @@
+node_modules/
+release/
+windows/generated/
+.DS_Store
+*.app/

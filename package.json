@@ -1,0 +1,49 @@
+{
+  "name": "rm-x",
+  "version": "0.10.103",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.js",
+    "check": "node --check src/app.js && node --check src/model.js && node --check src/workspace.js",
+    "desktop": "npm run build:web && electron .",
+    "build:web": "node windows/build-web.mjs",
+    "build:windows": "npm run build:web && electron-builder --win nsis --x64 --publish never",
+    "build:windows:arm64": "npm run build:web && electron-builder --win nsis --arm64 --publish never"
+  },
+  "productName": "RM X",
+  "description": "Локальный планировщик роадмапов",
+  "main": "windows/main.cjs",
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "local.rmx.planner",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "package.json",
+      "windows/main.cjs",
+      "windows/preload.cjs",
+      "windows/store.cjs",
+      "windows/generated/index.html",
+      "windows/generated/RMX.ico"
+    ],
+    "win": {
+      "icon": "windows/generated/RMX.ico",
+      "target": "nsis",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "windows/generated/RMX.ico"
+    },
+    "artifactName": "RM-X-${version}-Windows-${arch}-Setup.${ext}"
+  },
+  "rmxBuild": "203"
+}
