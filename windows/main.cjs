@@ -21,7 +21,7 @@ const validPreferences = {
   appearance: ['system', 'light', 'dark'],
 };
 let window, planStore, workspaceTimer, pendingWorkspace;
-let preferences = { scheme: 'vice', barMaterial: 'solid', appearance: 'system', timeline: { showNow: true, yearAnchors: {} } };
+let preferences = { barMaterial: 'solid', appearance: 'system', timeline: { showNow: true, yearAnchors: {} } };
 let activeProject = null;
 let projects = [], recent = [];
 let dirty = false, canSave = false, busy = false, closing = false, allowClose = false;

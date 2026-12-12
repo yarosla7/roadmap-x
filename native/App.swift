@@ -194,12 +194,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         updateAppearance()
     }
     func updateAppearance() {
+        NativePalette.classic = preferencesStore.scheme == "classic"
         guard glass != nil else { return }
         let workspace = NSWorkspace.shared
         let contrast = workspace.accessibilityDisplayShouldIncreaseContrast
         let reduce = workspace.accessibilityDisplayShouldReduceTransparency || contrast
         glass.material = reduce ? .windowBackground : .sidebar
-        NativePalette.classic = preferencesStore.scheme == "classic"
         let fallback = NativePalette.color(0xf5eef8,0x211a30,in:glass.effectiveAppearance)
         window.isOpaque = reduce; window.backgroundColor = reduce ? fallback : .clear
         glass.wantsLayer = true

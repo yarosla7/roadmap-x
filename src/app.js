@@ -12,8 +12,9 @@ const native=window.rmxNative;
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
 const motion=createViewMotion(()=>motionPreference.matches||document.documentElement.classList.contains('reduce-motion'));
 motionPreference.addEventListener('change',()=>motion.stop());
-let scheme=native?.scheme||'vice';
-if(!native)try{scheme=localStorage.getItem('rmx.scheme')==='classic'?'classic':'vice';}catch{}
+let scheme=native?.scheme;
+if(!native)try{scheme=localStorage.getItem('rmx.scheme');}catch{}
+scheme=scheme==='vice'?'vice':'classic';
 document.documentElement.dataset.scheme=scheme;
 let barMaterial=native?.barMaterial||'solid';
 if(!native)try{barMaterial=localStorage.getItem('rmx.barMaterial')==='glass'?'glass':'solid';}catch{}
