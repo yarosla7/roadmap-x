@@ -17,3 +17,37 @@ html.rmx-windows[data-appearance] { background: var(--windows-backdrop); }
     background: color-mix(in srgb, var(--surface) 44%, transparent);
   }
 }
+
+/* Windows keeps the web header and tabs. Give the Gantt the remaining height. */
+html.rmx-windows,
+.rmx-windows body,
+.rmx-windows #app { height: 100%; }
+
+.rmx-windows body { min-width: 0; }
+
+.rmx-windows #app:has(> main.planner) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.rmx-windows #app:has(> main.planner) > :is(header, .project-tabs),
+.rmx-windows main.planner > :is(.toolbar, footer) {
+  flex-shrink: 0;
+}
+
+.rmx-windows main.planner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.rmx-windows main.planner > .board-scroll {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  min-width: 0;
+  max-height: none;
+}
