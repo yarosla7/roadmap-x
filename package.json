@@ -1,6 +1,6 @@
 {
   "name": "rm-x",
-  "version": "0.10.103",
+  "version": "0.10.104",
   "private": true,
   "type": "module",
   "scripts": {
@@ -30,7 +30,8 @@
       "windows/preload.cjs",
       "windows/store.cjs",
       "windows/generated/index.html",
-      "windows/generated/RMX.ico"
+      "windows/generated/RMX.ico",
+      "windows/backdrop.cjs"
     ],
     "win": {
       "icon": "windows/generated/RMX.ico",
@@ -45,5 +46,5 @@
     },
     "artifactName": "RM-X-${version}-Windows-${arch}-Setup.${ext}"
   },
-  "rmxBuild": "203"
+  "rmxBuild": "204"
 }

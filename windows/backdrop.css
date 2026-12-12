@@ -1,0 +1,19 @@
+html.rmx-windows[data-appearance="light"] { --windows-backdrop: #eef0f7; }
+html.rmx-windows[data-appearance="dark"] { --windows-backdrop: #1c2330; }
+html.rmx-windows[data-scheme="classic"][data-appearance] { --windows-backdrop: var(--canvas); }
+html.rmx-windows[data-appearance] { background: var(--windows-backdrop); }
+.rmx-windows.native-app header.glass { padding-left: 18px; }
+
+@media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+  html.rmx-windows.native-app[data-appearance].windows-acrylic:not(.reduce-transparency, .increase-contrast) {
+    background: transparent;
+  }
+
+  html.rmx-windows.native-app[data-appearance].windows-acrylic:not(.reduce-transparency, .increase-contrast) body {
+    background: color-mix(in srgb, var(--windows-backdrop) 82%, transparent);
+  }
+
+  html.rmx-windows.native-app[data-appearance].windows-acrylic:not(.reduce-transparency, .increase-contrast) header.glass {
+    background: color-mix(in srgb, var(--surface) 44%, transparent);
+  }
+}

@@ -24,22 +24,25 @@ for (const name of moduleOrder) {
 }
 const script = `(() => {
 'use strict';
-window.rmxShell?.onEvent((type, detail) => window.dispatchEvent(new CustomEvent(type, { detail })));
+window.rmxShell?.onEvent((type, detail) => {
+  if (type === 'rmx-windows-backdrop') {
+    document.documentElement.classList.toggle('windows-acrylic', detail === true);
+    return;
+  }
+  window.dispatchEvent(new CustomEvent(type, { detail }));
+});
 ${modules.join('\n')}
 })();`;
 const css = await readFile(new URL('src/style.css', root), 'utf8');
 if (/<\/script/i.test(script) || /<\/style/i.test(css)) throw new Error('Invalid inline bundle');
 const scriptHash = createHash('sha256').update(script).digest('base64');
-const windowsCSS = `
-html.rmx-windows[data-appearance="light"] { background: #eef0f7; }
-html.rmx-windows[data-appearance="dark"] { background: #1c2330; }
-.rmx-windows.native-app header.glass { padding-left: 18px; }
-`;
+const windowsCSS = isWindows ? await readFile(new URL('windows/backdrop.css',root),'utf8') : '';
 const html=`<!doctype html>
 <html lang="ru"${isWindows?' class="rmx-windows"':''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>RM X</title><style>${css}${isWindows?windowsCSS:''}</style></head>
+<title>RM X</title><style>${css}
+${windowsCSS}</style></head>
 <body><div id="app"></div><div id="notice" role="status" aria-live="polite"></div><dialog id="editor"></dialog><script>${script}</script></body></html>\n`;
 await writeFile(destination, html);
 

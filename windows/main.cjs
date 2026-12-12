@@ -3,6 +3,9 @@ const { mkdirSync } = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { PlanStore, readText, atomicWrite, planLimit } = require('./store.cjs');
+const { supportsAcrylic, applyBackdrop } = require('./backdrop.cjs');
+const acrylicSupported = supportsAcrylic(process.platform, process.getSystemVersion());
+let backdrop;
 
 const page = path.join(__dirname, 'generated', 'index.html');
 const pageURL = pathToFileURL(page).href;
@@ -33,7 +36,14 @@ function command(action) {
   send('rmx-command', action);
 }
 function appearance() {
-  send('rmx-appearance', { mode: preferences.appearance, dark: nativeTheme.shouldUseDarkColors, increaseContrast: nativeTheme.shouldUseHighContrastColors });
+  if (!window || window.isDestroyed()) return;
+  backdrop = applyBackdrop(window, nativeTheme, acrylicSupported, backdrop);
+  send('rmx-appearance', {
+    mode: preferences.appearance, dark: nativeTheme.shouldUseDarkColors,
+    reduceTransparency: nativeTheme.prefersReducedTransparency === true,
+    increaseContrast: nativeTheme.shouldUseHighContrastColors || nativeTheme.inForcedColorsMode,
+  });
+  send('rmx-windows-backdrop', backdrop.acrylic);
 }
 function savePreferences(key, value) {
   if (key === 'timeline') {
@@ -242,7 +252,8 @@ function start() {
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
   window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  window.once('ready-to-show', () => window.show());
+  window.once('ready-to-show', () => { appearance(); window.show(); });
+  window.on('focus', appearance);
   window.on('close', checkClose);
   nativeTheme.on('updated', appearance);
   updateMenu();
