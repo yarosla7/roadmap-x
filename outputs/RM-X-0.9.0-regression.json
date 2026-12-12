@@ -1,0 +1,806 @@
+{
+  "schemaVersion": 5,
+  "activeId": "f326697b-b5f8-4960-9e5a-38bd0c01ba36",
+  "roadmaps": [
+    {
+      "id": "f326697b-b5f8-4960-9e5a-38bd0c01ba36",
+      "name": "Компактные периоды 0.8.6",
+      "anchor": "2026-12-07",
+      "tasks": [
+        {
+          "id": "736877ea-cb2a-47f8-a7e8-6d5a7ab8bf24",
+          "name": "Сервисная платформа — длинное название через выходные",
+          "team": "Команда А",
+          "start": "2026-12-07",
+          "end": "2026-12-23",
+          "color": "#b5a1d8",
+          "release": "2026-12-24",
+          "estimate": {
+            "start": "2026-12-07",
+            "end": "2026-12-18"
+          },
+          "works": [
+            {
+              "id": "b0a60b52-f88e-429a-b87e-ab1f9ad43013",
+              "name": "Разработка API — синтетическая работа",
+              "slotId": "4840ecb7-f1f2-4907-89e5-38a7643c867e",
+              "scheduleMode": "working",
+              "requestedStart": "2026-12-07",
+              "durationDays": 10,
+              "start": "2026-12-07",
+              "end": "2026-12-25"
+            },
+            {
+              "id": "b2fc012c-905d-4836-a650-4779f717f16e",
+              "name": "Фиксированный срок — не сдвигать",
+              "slotId": "4840ecb7-f1f2-4907-89e5-38a7643c867e",
+              "scheduleMode": "fixed",
+              "start": "2026-12-07",
+              "end": "2026-12-18"
+            }
+          ]
+        },
+        {
+          "id": "3b9ce045-5a49-4e63-a0b5-ba7031774a03",
+          "name": "Мобильное приложение",
+          "team": "Команда Б",
+          "start": "2026-12-07",
+          "end": "2026-12-23",
+          "color": "#d79db8",
+          "release": "2026-12-24",
+          "estimate": {
+            "start": "2026-12-07",
+            "end": "2026-12-18"
+          },
+          "works": [
+            {
+              "id": "7bbf0ceb-dddc-4a4f-b080-1b422a77cf51",
+              "name": "Разработка API — синтетическая работа",
+              "slotId": "4840ecb7-f1f2-4907-89e5-38a7643c867e",
+              "scheduleMode": "working",
+              "requestedStart": "2026-12-07",
+              "durationDays": 10,
+              "start": "2026-12-07",
+              "end": "2026-12-22"
+            }
+          ]
+        },
+        {
+          "id": "e65f7084-536b-4188-83d4-75fb68b2688a",
+          "name": "Интеграции",
+          "team": "Команда А",
+          "start": "2026-12-07",
+          "end": "2026-12-23",
+          "color": "#8fbfb4",
+          "release": "2026-12-24",
+          "estimate": {
+            "start": "2026-12-07",
+            "end": "2026-12-18"
+          },
+          "works": [
+            {
+              "id": "7049bb6d-827a-42dd-ae1c-a024a73051d2",
+              "name": "Разработка API — синтетическая работа",
+              "slotId": "4840ecb7-f1f2-4907-89e5-38a7643c867e",
+              "scheduleMode": "working",
+              "requestedStart": "2026-12-07",
+              "durationDays": 10,
+              "start": "2026-12-07",
+              "end": "2026-12-25"
+            }
+          ]
+        },
+        {
+          "id": "3595bed6-fe91-4dc1-8731-f37fe4fea397",
+          "name": "Данные и отчёты",
+          "team": "Команда Б",
+          "start": "2026-12-07",
+          "end": "2026-12-23",
+          "color": "#93b3d5",
+          "release": "2026-12-24",
+          "estimate": {
+            "start": "2026-12-07",
+            "end": "2026-12-18"
+          },
+          "works": [
+            {
+              "id": "219eb196-9be1-4836-938e-0978a1ef7654",
+              "name": "Разработка API — синтетическая работа",
+              "slotId": "4840ecb7-f1f2-4907-89e5-38a7643c867e",
+              "scheduleMode": "working",
+              "requestedStart": "2026-12-07",
+              "durationDays": 10,
+              "start": "2026-12-07",
+              "end": "2026-12-22"
+            }
+          ]
+        },
+        {
+          "id": "c386eecb-a694-4d08-a427-f6d135a6381d",
+          "name": "Качество",
+          "team": "Команда А",
+          "start": "2026-12-07",
+          "end": "2026-12-23",
+          "color": "#d5ae83",
+          "release": "2026-12-24",
+          "estimate": {
+            "start": "2026-12-07",
+            "end": "2026-12-18"
+          },
+          "works": [
+            {
+              "id": "298b223a-b559-412d-bdc3-c8116664542c",
+              "name": "Разработка API — синтетическая работа",
+              "slotId": "5a10d17e-1b9c-493b-b162-50f11a6eaa08",
+              "scheduleMode": "working",
+              "requestedStart": "2026-12-07",
+              "durationDays": 10,
+              "start": "2026-12-07",
+              "end": "2026-12-18"
+            }
+          ]
+        }
+      ],
+      "slots": [
+        {
+          "id": "1207016f-c821-4c1d-a739-dab79fc8caa9",
+          "name": "БА",
+          "unavailable": []
+        },
+        {
+          "id": "69433fdc-48cd-45cc-83b7-062c81f02e9a",
+          "name": "СА",
+          "unavailable": []
+        },
+        {
+          "id": "89ef49cc-96ac-4cca-80ef-8e8e5b190ab1",
+          "name": "Фронт",
+          "unavailable": []
+        },
+        {
+          "id": "4840ecb7-f1f2-4907-89e5-38a7643c867e",
+          "name": "Бэк",
+          "unavailable": [
+            {
+              "start": "2026-12-10",
+              "end": "2026-12-11"
+            },
+            {
+              "start": "2026-12-14",
+              "end": "2026-12-16",
+              "teamKey": "команда а"
+            }
+          ]
+        },
+        {
+          "id": "ad70b8f9-f97e-4dae-85aa-ecc81cb4ed01",
+          "name": "QA",
+          "unavailable": []
+        },
+        {
+          "id": "a8c92e7f-239b-4b37-9827-fb89f9e3254d",
+          "name": "Фронт 2",
+          "unavailable": []
+        },
+        {
+          "id": "5a10d17e-1b9c-493b-b162-50f11a6eaa08",
+          "name": "Бэк",
+          "unavailable": []
+        },
+        {
+          "id": "2f07941b-a3a1-45ca-bf59-38ea148efb3f",
+          "name": "QA 2",
+          "unavailable": []
+        },
+        {
+          "id": "1b1f5795-35ec-4cae-83e9-cd5f6e86ec16",
+          "name": "ИТ",
+          "unavailable": []
+        },
+        {
+          "id": "3471e591-3587-41a4-8cf9-899a362080f5",
+          "name": "НТ",
+          "unavailable": []
+        },
+        {
+          "id": "942a1ac5-d2e3-450d-8fdb-e5539e74ec50",
+          "name": "Дизайн",
+          "unavailable": []
+        }
+      ],
+      "calendar": {
+        "exceptions": [],
+        "base": {
+          "kind": "legacy-weekdays-v1",
+          "rulesVersion": "weekdays-v1",
+          "dataVersion": "legacy-weekdays-v1",
+          "asOf": null,
+          "rules": {
+            "workingWeekdays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "sources": [],
+          "yearData": [],
+          "fingerprint": "sha256:1562905fbfa65e0e23dbab6d6fb599ed0fa2c4b329b66a3ec3a66ac6e9bfebd2"
+        }
+      }
+    },
+    {
+      "id": "452aaf9e-7d99-4170-bc6a-14ff578e2113",
+      "name": "Календарь РФ 0.9.0",
+      "anchor": "2027-02-15",
+      "tasks": [
+        {
+          "id": "28cff7db-71dd-4cc7-aeb7-b5ca03c89156",
+          "name": "Команда A",
+          "team": "A",
+          "start": null,
+          "end": null,
+          "color": "#b5a1d8",
+          "release": "2027-01-01",
+          "estimate": {
+            "start": "2027-02-19",
+            "end": "2027-02-23"
+          },
+          "works": [
+            {
+              "name": "Федеральная работа",
+              "slotId": "0fe283b1-feed-4c98-9de3-c91461e03864",
+              "requestedStart": "2027-02-19",
+              "durationDays": 3,
+              "id": "29d316d7-075a-4d85-a5b3-47e171e759d0",
+              "scheduleMode": "working",
+              "start": "2027-02-19",
+              "end": "2027-02-24"
+            }
+          ]
+        },
+        {
+          "id": "bc148e91-1aa0-4d89-b281-c5058a7b1c6c",
+          "name": "Команда A",
+          "team": "A",
+          "start": null,
+          "end": null,
+          "color": "#d79db8",
+          "release": "2027-01-01",
+          "estimate": {
+            "start": "2027-02-19",
+            "end": "2027-02-23"
+          },
+          "works": [
+            {
+              "name": "Федеральная работа",
+              "slotId": "6aef9c6a-c45d-489b-bd0c-192fb39151a0",
+              "requestedStart": "2027-02-19",
+              "durationDays": 3,
+              "id": "8a6b413a-abfb-4635-b74c-2bb56c9cefdd",
+              "scheduleMode": "working",
+              "start": "2027-02-19",
+              "end": "2027-02-24"
+            }
+          ]
+        },
+        {
+          "id": "d02374c2-e503-4d21-a3b5-14c6262e8f47",
+          "name": "Команда B",
+          "team": "B",
+          "start": null,
+          "end": null,
+          "color": "#8fbfb4",
+          "release": "2027-01-01",
+          "estimate": {
+            "start": "2027-02-19",
+            "end": "2027-02-23"
+          },
+          "works": [
+            {
+              "name": "Федеральная работа",
+              "slotId": "0fe283b1-feed-4c98-9de3-c91461e03864",
+              "requestedStart": "2027-02-19",
+              "durationDays": 3,
+              "id": "c3d11d35-08a0-4168-af2e-a2bebe57bbe3",
+              "scheduleMode": "working",
+              "start": "2027-02-19",
+              "end": "2027-02-24"
+            }
+          ]
+        }
+      ],
+      "slots": [
+        {
+          "id": "bf5fe7cb-3a38-4768-bb69-398bdb8b61a8",
+          "name": "БА",
+          "unavailable": []
+        },
+        {
+          "id": "3a9c3411-abb5-4589-916e-72e20d748a6d",
+          "name": "СА",
+          "unavailable": []
+        },
+        {
+          "id": "be45feed-3b37-408a-8942-73ea69cd1f13",
+          "name": "Фронт",
+          "unavailable": []
+        },
+        {
+          "id": "0fe283b1-feed-4c98-9de3-c91461e03864",
+          "name": "Бэк",
+          "unavailable": []
+        },
+        {
+          "id": "5b746118-1253-4c8e-b5ce-8db8973dd7a9",
+          "name": "QA",
+          "unavailable": []
+        },
+        {
+          "id": "d4cb38ab-af05-4187-8445-e34d542e2f60",
+          "name": "Фронт 2",
+          "unavailable": []
+        },
+        {
+          "id": "6aef9c6a-c45d-489b-bd0c-192fb39151a0",
+          "name": "Бэк 2",
+          "unavailable": []
+        },
+        {
+          "id": "6048b593-c3dc-4343-83ed-178b42253c56",
+          "name": "QA 2",
+          "unavailable": []
+        },
+        {
+          "id": "bb417b2d-5207-4a9b-82d8-4398820eb491",
+          "name": "ИТ",
+          "unavailable": []
+        },
+        {
+          "id": "f35493b5-140a-4373-ad3e-47bf80484355",
+          "name": "НТ",
+          "unavailable": []
+        },
+        {
+          "id": "e6caae09-214b-43e5-9e54-bb4535ba0c2e",
+          "name": "Дизайн",
+          "unavailable": []
+        }
+      ],
+      "calendar": {
+        "base": {
+          "kind": "ru-federal-five-day",
+          "rulesVersion": "ru-five-day-rules-v1",
+          "dataVersion": "ru-federal-2026-2027-v1",
+          "asOf": "2026-11-29",
+          "rules": {
+            "workingWeekdays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "fixedHolidays": [
+              "01-01",
+              "01-02",
+              "01-03",
+              "01-04",
+              "01-05",
+              "01-06",
+              "01-07",
+              "01-08",
+              "02-23",
+              "03-08",
+              "05-01",
+              "05-09",
+              "06-12",
+              "11-04"
+            ],
+            "januaryAutomaticTransfers": false,
+            "generalTransfer": "next-available-day-outside-january-v1"
+          },
+          "sources": [
+            {
+              "id": "TK_112",
+              "title": "Трудовой кодекс РФ, статья 112",
+              "url": "https://www.consultant.ru/document/cons_doc_LAW_34683/98ef2900507766e70ff29c0b9d8e2353ea80a1cf/",
+              "checkedAt": "2026-11-29",
+              "verification": "Нормативный текст в КонсультантПлюс"
+            },
+            {
+              "id": "PP_1466",
+              "title": "Постановление Правительства РФ от 24.09.2025 № 1466",
+              "url": "https://www.consultant.ru/document/cons_doc_LAW_515170/",
+              "publication": "0001202509240023",
+              "publicationUrl": "https://publication.pravo.gov.ru/document/0001202509240023",
+              "checkedAt": "2026-11-29",
+              "verification": "Нормативный текст в КонсультантПлюс; официальный портал при проверке вернул timeout"
+            },
+            {
+              "id": "PP_1187",
+              "title": "Постановление Правительства РФ от 17.09.2026 № 1187",
+              "url": "https://www.consultant.ru/document/cons_doc_LAW_544706/",
+              "publication": "0001202609180037",
+              "publicationUrl": "https://publication.pravo.gov.ru/document/0001202609180037",
+              "checkedAt": "2026-11-29",
+              "verification": "Нормативный текст в КонсультантПлюс; официальный портал при проверке вернул timeout"
+            }
+          ],
+          "yearData": [
+            {
+              "year": 2026,
+              "status": "confirmed",
+              "sources": [
+                "TK_112",
+                "PP_1466"
+              ],
+              "transfers": [
+                {
+                  "from": "2026-01-03",
+                  "to": "2026-01-09",
+                  "act": "1466"
+                },
+                {
+                  "from": "2026-01-04",
+                  "to": "2026-12-31",
+                  "act": "1466"
+                }
+              ],
+              "fingerprint": "sha256:15f2dfe058d95097baca4d41cd7c5e2ac5435215b6365b4ed13bc3a0529de37b"
+            },
+            {
+              "year": 2027,
+              "status": "confirmed",
+              "sources": [
+                "TK_112",
+                "PP_1187"
+              ],
+              "transfers": [
+                {
+                  "from": "2027-01-02",
+                  "to": "2027-11-05",
+                  "act": "1187"
+                },
+                {
+                  "from": "2027-01-03",
+                  "to": "2027-12-31",
+                  "act": "1187"
+                },
+                {
+                  "from": "2027-02-20",
+                  "to": "2027-02-22",
+                  "act": "1187"
+                }
+              ],
+              "fingerprint": "sha256:7cf746836768bc90c67c303b51d71417706f664ba61b00bda7da6f5446932616"
+            }
+          ],
+          "fingerprint": "sha256:9030af7fed4ff5621f2666a0498adbecbcf772b9fad1adbd65fc142120ccf381"
+        },
+        "exceptions": []
+      }
+    },
+    {
+      "id": "fe443ca7-0849-4206-b604-a4c25ba63ec8",
+      "name": "Прежний календарь",
+      "anchor": "2026-12-21",
+      "tasks": [
+        {
+          "id": "88b8454a-3b47-458b-9f43-3b76b440ad1d",
+          "name": "Команда A",
+          "team": "A",
+          "start": "2026-12-29",
+          "end": "2026-12-31",
+          "color": "#b5a1d8",
+          "release": "2027-01-01",
+          "estimate": {
+            "start": "2027-02-19",
+            "end": "2027-02-23"
+          },
+          "works": [
+            {
+              "name": "Федеральная работа",
+              "slotId": "a8929459-0a1a-41fa-bf7a-9bcfd4744782",
+              "requestedStart": "2026-12-30",
+              "durationDays": 3,
+              "id": "c5af9aac-e0c6-4bed-aee1-0306552d9fa1",
+              "scheduleMode": "working",
+              "start": "2026-12-30",
+              "end": "2027-01-01"
+            },
+            {
+              "id": "bcc37ffe-1d89-4d5f-a4d0-74ecba187b2c",
+              "name": "Фиксированная история",
+              "slotId": "a8929459-0a1a-41fa-bf7a-9bcfd4744782",
+              "scheduleMode": "fixed",
+              "start": null,
+              "end": "2027-01-01"
+            }
+          ]
+        }
+      ],
+      "slots": [
+        {
+          "id": "58b1beed-a71b-4a75-8abb-b0f5b9570a88",
+          "name": "БА",
+          "unavailable": []
+        },
+        {
+          "id": "9e4bb742-4f65-468f-b568-12ef3b91a100",
+          "name": "СА",
+          "unavailable": []
+        },
+        {
+          "id": "e25c18e7-4e7f-45e9-8840-8e30edcada6f",
+          "name": "Фронт",
+          "unavailable": []
+        },
+        {
+          "id": "a8929459-0a1a-41fa-bf7a-9bcfd4744782",
+          "name": "Бэк",
+          "unavailable": []
+        },
+        {
+          "id": "2b13ddc8-41d2-43e6-acd8-d03387466e36",
+          "name": "QA",
+          "unavailable": []
+        },
+        {
+          "id": "7eb4fe41-2ee4-42d4-b2a3-317cdbdd5adc",
+          "name": "Фронт 2",
+          "unavailable": []
+        },
+        {
+          "id": "e04249f6-a54f-4625-aa9d-ee2ab98ec72c",
+          "name": "Бэк 2",
+          "unavailable": []
+        },
+        {
+          "id": "b1b2d93f-ed28-4795-aeeb-e3a0d7f380af",
+          "name": "QA 2",
+          "unavailable": []
+        },
+        {
+          "id": "8900cac9-a82e-400e-93c0-b6ac3c59e95b",
+          "name": "ИТ",
+          "unavailable": []
+        },
+        {
+          "id": "810e2522-1035-4f28-be54-79b7d4e95284",
+          "name": "НТ",
+          "unavailable": []
+        },
+        {
+          "id": "b8a7ac73-aaf1-4e64-998c-ea2b2075f382",
+          "name": "Дизайн",
+          "unavailable": []
+        }
+      ],
+      "calendar": {
+        "base": {
+          "kind": "legacy-weekdays-v1",
+          "rulesVersion": "weekdays-v1",
+          "dataVersion": "legacy-weekdays-v1",
+          "asOf": null,
+          "rules": {
+            "workingWeekdays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "sources": [],
+          "yearData": [],
+          "fingerprint": "sha256:1562905fbfa65e0e23dbab6d6fb599ed0fa2c4b329b66a3ec3a66ac6e9bfebd2"
+        },
+        "exceptions": []
+      }
+    },
+    {
+      "id": "19f3b04a-3314-41b5-a950-f8f9c5132b17",
+      "name": "Предварительный 2028",
+      "anchor": "2027-12-20",
+      "tasks": [
+        {
+          "id": "b59ef112-af13-4762-b67f-3fcba39453a3",
+          "name": "Команда A",
+          "team": "A",
+          "start": null,
+          "end": null,
+          "color": "#b5a1d8",
+          "release": "2027-01-01",
+          "estimate": {
+            "start": "2027-02-19",
+            "end": "2027-02-23"
+          },
+          "works": [
+            {
+              "name": "Федеральная работа",
+              "slotId": "90ed69b2-202a-47e7-8955-4e596cc96bfd",
+              "requestedStart": "2027-12-30",
+              "durationDays": 2,
+              "id": "d85d4d9c-a70a-4be7-b1c8-3d8afdcce120",
+              "scheduleMode": "working",
+              "start": "2027-12-30",
+              "end": "2028-01-10"
+            }
+          ]
+        }
+      ],
+      "slots": [
+        {
+          "id": "3e422168-83ea-40bb-ac9c-d2f11d2c0943",
+          "name": "БА",
+          "unavailable": []
+        },
+        {
+          "id": "209da7cc-654f-4b31-b02b-e75768aaca9a",
+          "name": "СА",
+          "unavailable": []
+        },
+        {
+          "id": "85e01c03-5a8c-41b6-91d9-eaccc40fce98",
+          "name": "Фронт",
+          "unavailable": []
+        },
+        {
+          "id": "90ed69b2-202a-47e7-8955-4e596cc96bfd",
+          "name": "Бэк",
+          "unavailable": []
+        },
+        {
+          "id": "ac22624e-5faf-48aa-a960-6fc4dbc11860",
+          "name": "QA",
+          "unavailable": []
+        },
+        {
+          "id": "b35494a3-ba04-48a3-8120-182edd889fa0",
+          "name": "Фронт 2",
+          "unavailable": []
+        },
+        {
+          "id": "fea55a92-95a5-4016-aa20-a12578a543de",
+          "name": "Бэк 2",
+          "unavailable": []
+        },
+        {
+          "id": "54eb2d17-ccf2-4d3f-8b0f-36a6d23eeb21",
+          "name": "QA 2",
+          "unavailable": []
+        },
+        {
+          "id": "3933f339-e2a1-4eba-ba2c-637128466192",
+          "name": "ИТ",
+          "unavailable": []
+        },
+        {
+          "id": "31cd4d38-73d0-4ef4-afa3-fb1ddd5145fb",
+          "name": "НТ",
+          "unavailable": []
+        },
+        {
+          "id": "64d7c73b-d70a-4c36-8fed-7f09ddbbccd5",
+          "name": "Дизайн",
+          "unavailable": []
+        }
+      ],
+      "calendar": {
+        "base": {
+          "kind": "ru-federal-five-day",
+          "rulesVersion": "ru-five-day-rules-v1",
+          "dataVersion": "ru-federal-2026-2027-v1",
+          "asOf": "2026-11-29",
+          "rules": {
+            "workingWeekdays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "fixedHolidays": [
+              "01-01",
+              "01-02",
+              "01-03",
+              "01-04",
+              "01-05",
+              "01-06",
+              "01-07",
+              "01-08",
+              "02-23",
+              "03-08",
+              "05-01",
+              "05-09",
+              "06-12",
+              "11-04"
+            ],
+            "januaryAutomaticTransfers": false,
+            "generalTransfer": "next-available-day-outside-january-v1"
+          },
+          "sources": [
+            {
+              "id": "TK_112",
+              "title": "Трудовой кодекс РФ, статья 112",
+              "url": "https://www.consultant.ru/document/cons_doc_LAW_34683/98ef2900507766e70ff29c0b9d8e2353ea80a1cf/",
+              "checkedAt": "2026-11-29",
+              "verification": "Нормативный текст в КонсультантПлюс"
+            },
+            {
+              "id": "PP_1466",
+              "title": "Постановление Правительства РФ от 24.09.2025 № 1466",
+              "url": "https://www.consultant.ru/document/cons_doc_LAW_515170/",
+              "publication": "0001202509240023",
+              "publicationUrl": "https://publication.pravo.gov.ru/document/0001202509240023",
+              "checkedAt": "2026-11-29",
+              "verification": "Нормативный текст в КонсультантПлюс; официальный портал при проверке вернул timeout"
+            },
+            {
+              "id": "PP_1187",
+              "title": "Постановление Правительства РФ от 17.09.2026 № 1187",
+              "url": "https://www.consultant.ru/document/cons_doc_LAW_544706/",
+              "publication": "0001202609180037",
+              "publicationUrl": "https://publication.pravo.gov.ru/document/0001202609180037",
+              "checkedAt": "2026-11-29",
+              "verification": "Нормативный текст в КонсультантПлюс; официальный портал при проверке вернул timeout"
+            }
+          ],
+          "yearData": [
+            {
+              "year": 2026,
+              "status": "confirmed",
+              "sources": [
+                "TK_112",
+                "PP_1466"
+              ],
+              "transfers": [
+                {
+                  "from": "2026-01-03",
+                  "to": "2026-01-09",
+                  "act": "1466"
+                },
+                {
+                  "from": "2026-01-04",
+                  "to": "2026-12-31",
+                  "act": "1466"
+                }
+              ],
+              "fingerprint": "sha256:15f2dfe058d95097baca4d41cd7c5e2ac5435215b6365b4ed13bc3a0529de37b"
+            },
+            {
+              "year": 2027,
+              "status": "confirmed",
+              "sources": [
+                "TK_112",
+                "PP_1187"
+              ],
+              "transfers": [
+                {
+                  "from": "2027-01-02",
+                  "to": "2027-11-05",
+                  "act": "1187"
+                },
+                {
+                  "from": "2027-01-03",
+                  "to": "2027-12-31",
+                  "act": "1187"
+                },
+                {
+                  "from": "2027-02-20",
+                  "to": "2027-02-22",
+                  "act": "1187"
+                }
+              ],
+              "fingerprint": "sha256:7cf746836768bc90c67c303b51d71417706f664ba61b00bda7da6f5446932616"
+            }
+          ],
+          "fingerprint": "sha256:9030af7fed4ff5621f2666a0498adbecbcf772b9fad1adbd65fc142120ccf381"
+        },
+        "exceptions": []
+      }
+    }
+  ]
+}
