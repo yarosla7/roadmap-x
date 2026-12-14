@@ -4,10 +4,12 @@ RM X — локальный планировщик роадмапов. В диа
 
 ## Скачать
 
-Проверенные сборки публикуются в [GitHub Releases](https://github.com/yarosla7/roadmap-x/releases).
+Сборки публикуются в [GitHub Releases](https://github.com/yarosla7/roadmap-x/releases).
 
-- **macOS 13 и новее, Apple Silicon (arm64)** — [0.10.103](https://github.com/yarosla7/roadmap-x/releases/tag/v0.10.103). Распакуйте ZIP и переместите `RM X.app` в «Программы». У сборки локальная подпись, она не нотарифицирована Apple, поэтому macOS может не разрешить её запуск после скачивания.
-- **Windows x64** — [0.10.105](https://github.com/yarosla7/roadmap-x/releases/tag/v0.10.105). На странице выпуска есть установщик и SHA‑256. Установщик без подписи Authenticode.
+- **macOS 13 и новее, Apple Silicon (arm64)** — [0.10.108](https://github.com/yarosla7/roadmap-x/releases/tag/v0.10.108). Распакуйте ZIP и переместите `RM X.app` в «Программы». У сборки локальная подпись, она не нотарифицирована Apple, поэтому macOS может не разрешить её запуск после скачивания.
+- **Windows x64** — [0.10.108](https://github.com/yarosla7/roadmap-x/releases/tag/v0.10.108). На странице выпуска есть установщик и SHA‑256. Установщик без подписи Authenticode.
+
+В 0.10.108 работа может зависеть от другой задачи. Добавлены цвета «Лагуна» и «Лимон» и смягчены градиенты в светлых схемах. Обновление выполняется вручную. Сохраните изменения и закройте приложение перед заменой.
 
 ## Версии
 
