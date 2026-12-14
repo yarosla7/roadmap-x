@@ -857,3 +857,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .native-app[data-appearance="light"][data-bar-material="glass"]:not(.reduce-transparency) .task-bar.known-family:not(.completed-bar) {
   --paint-alpha:var(--vice-opacity,76%);
 }
+[data-update-slot][hidden]{display:none!important}
+[data-update-slot] button{font-size:13px;font-weight:600;color:var(--ink);background:var(--header);padding:5px 10px;border-radius:9px;transition:opacity .15s ease}
+[data-update-slot] button:hover{color:var(--accent)}
+[data-update-slot] button:disabled{opacity:.7}
+[data-update-manual]{display:block;margin-top:8px}
+.library-heading [data-update-slot]{order:1}
+@media(prefers-reduced-motion:reduce){[data-update-slot] button{transition:none}}
+.reduce-motion [data-update-slot] button{transition:none}

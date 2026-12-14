@@ -1,6 +1,6 @@
 {
   "name": "rm-x",
-  "version": "0.10.108",
+  "version": "0.10.109",
   "private": true,
   "type": "module",
   "scripts": {
@@ -27,6 +27,7 @@
     "files": [
       "package.json",
       "windows/main.cjs",
+      "windows/update.cjs",
       "windows/preload.cjs",
       "windows/store.cjs",
       "windows/generated/index.html",
@@ -46,5 +47,5 @@
     },
     "artifactName": "RM-X-${version}-Windows-${arch}-Setup.${ext}"
   },
-  "rmxBuild": "208"
+  "rmxBuild": "209"
 }

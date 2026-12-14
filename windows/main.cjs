@@ -273,3 +273,31 @@ if (!app.requestSingleInstanceLock()) {
     app.quit();
   });
 }
+
+const updater = require('./update.cjs');
+let updating = false;
+invoke('check-update', async () => (await updater.check(app.getVersion(),process.arch))?.version || '');
+invoke('install-update', async version => {
+  if (updating || dirty || closing || !app.isPackaged || process.platform !== 'win32') return 'blocked';
+  updating = true;
+  try {
+    const next = await updater.check(app.getVersion(),process.arch);
+    if (!next || next.version !== version) return 'changed';
+    const file = await updater.stage(next);
+    if (!window || window.isDestroyed() || dirty || closing || busy) return 'blocked';
+    const {response} = await dialog.showMessageBox(window,{
+      type:'question', message:'Закрыть RM X и запустить установщик '+next.version+'?',
+      buttons:['Отмена','Обновить'], cancelId:0, defaultId:0,
+    });
+    if (response !== 1) return 'cancelled';
+    if (dirty || closing || busy) return 'blocked';
+    flushWorkspace();
+    window.setEnabled(false);
+    try {
+      const error = await require('electron').shell.openPath(file);
+      if (error) throw Error(error);
+      app.quit();
+      return 'started';
+    } finally { if (!window.isDestroyed()) window.setEnabled(true); }
+  } finally { updating = false; }
+});

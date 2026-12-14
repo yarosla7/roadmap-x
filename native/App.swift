@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     var window: NSWindow!
     var webView: WKWebView!
     var pageURL: URL!
+    var updating = false
     var dirty = false
     var allowClose = false
     var pendingClose = false
@@ -118,6 +119,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             nativeChrome: initial.nativeChrome,
             diagnostics: initial.diagnostics,
             focusChrome: () => {call('focus-chrome').catch(() => {});},
+            checkUpdate: () => call('check-update'),
+            installUpdate: version => call('install-update',{version}),
             setAppearance: mode => call('appearance', {mode}),
             storage: {getItem: key => cache.get(key) ?? null, setItem: (key,value) => cache.set(key,value)},
             save: async (text, expected) => {await call('save', {text, expected:initial.legacySource?null:expected}); initial.legacySource=false; initial.error = null; cache.set('rmx.roadmaps.v9',text);},
@@ -217,6 +220,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true, message.frameInfo.request.url?.standardizedFileURL.path == pageURL.path,
               let body = message.body as? [String: Any], let op = body["op"] as? String else { replyHandler(nil, "Недопустимый источник запроса"); return }
         switch op {
+        case "check-update":
+            Task { @MainActor in
+                do { let next = try await RMUpdate.check(appVersion); replyHandler(next?.version ?? "",nil) }
+                catch { replyHandler(nil,"Не удалось проверить обновления") }
+            }
+        case "install-update":
+            guard !updating, !dirty, !pendingClose, let version = body["version"] as? String,
+                  Bundle.main.bundleURL.path == "/Applications/RM X.app",
+                  !CommandLine.arguments.contains("--profile-directory") else { replyHandler("blocked",nil); return }
+            updating = true
+            Task { @MainActor in
+                defer { updating = false }
+                do {
+                    guard let next = try await RMUpdate.check(appVersion), next.version == version else { replyHandler("changed",nil);return }
+                    let file = try await RMUpdate.stage(next)
+                    guard !dirty, !projectCommandsBusy, !pendingClose, downloads.isEmpty else { replyHandler("blocked",nil);return }
+                    let prompt=NSAlert()
+                    prompt.messageText="Установить RM X "+version+" и закрыть приложение?"
+                    prompt.informativeText="После установки откройте RM X из «Программ»."
+                    prompt.addButton(withTitle:"Отмена")
+                    prompt.addButton(withTitle:"Обновить")
+                    guard prompt.runModal() == .alertSecondButtonReturn else { replyHandler("cancelled",nil);return }
+                    guard !dirty, !pendingClose, !projectCommandsBusy, flushWorkspace() else { replyHandler("blocked",nil);return }
+                    try RMUpdate.swap(file,version:version)
+                    replyHandler("started",nil)
+                    NSApp.terminate(nil)
+                } catch { replyHandler(nil,"Не удалось проверить или установить обновление") }
+            }
         case "filters":
             guard NSApp.modalWindow == nil, window.attachedSheet == nil,
                   let options = body["options"] as? [String: Any],

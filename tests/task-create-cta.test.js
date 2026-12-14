@@ -13,7 +13,7 @@ const template=app.slice(templateStart,app.indexOf(';\nrenderedProjectId',templa
 const renderMarkup=new Function('r','view','model',
   'const {chartWindow,distance,filteredRows,slotLabels}=model;'+
   'const state={teams:[]},navigationQuarters=[],zoom=34,native=false,loadError=false,undoStack=[],detail="days",viewWindow=chartWindow(r);'+
-  'const competenceWorkFill=()=>"",headerSortButton=()=>"",quarterControls=()=>"",groupToggle=()=>"";const rowData=()=>filteredRows(r,view),projectChanged=()=>false,zoomPosition=()=>0,short=d=>d,stats=()=>"";'+
+  'const updateSlot=()=>"",competenceWorkFill=()=>"",headerSortButton=()=>"",quarterControls=()=>"",groupToggle=()=>"";const rowData=()=>filteredRows(r,view),projectChanged=()=>false,zoomPosition=()=>0,short=d=>d,stats=()=>"";'+
   'const listRow=()=>"<div class=task-row></div>",chartRow=()=>"<div class=chart-row></div>";'+
   'const quarterDividers=()=>"",offDayShading=()=>"",gridLines=()=>"",timeHeader=()=>"<div class=time-head></div>";'+declarations+'return '+template);
 

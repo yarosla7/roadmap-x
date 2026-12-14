@@ -7,7 +7,7 @@ if(!destination||!['macos','windows'].includes(mode))throw Error('Usage: bundle-
 const isWindows=mode==='windows';
 const moduleOrder = [
   'federal-calendar', 'timeline-nav', 'competence-labels', 'teams', 'workspace',
-  'model', 'excel-snapshot', 'excel-zip', 'excel-export', 'motion', 'project-actions', 'app',
+  'model', 'excel-snapshot', 'excel-zip', 'excel-export', 'motion', 'project-actions', 'updates', 'app',
 ];
 const modules = [];
 const imports = /^import\s*\{[^}]*\}\s*from '\.\/([a-z-]+)\.js';\n/gm;

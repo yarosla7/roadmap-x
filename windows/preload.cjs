@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld('rmxNative', {
   setBarMaterial: value => call('preference', 'barMaterial', value),
   setAppearance: value => call('preference', 'appearance', value),
   setTimelinePreferences: value => call('preference', 'timeline', value),
+  checkUpdate: () => call("check-update"),
+  installUpdate: version => call("install-update",version),
   ready: () => ipcRenderer.send('rmx:ready'),
   importFile: () => call('import'),
   saveFile: (text, name) => call('export-json', text, name),
