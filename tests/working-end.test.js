@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {newRoadmap,editedEndRange,editedWorkRange,editedTaskRange,taskRange,createWorkingWork,moveScheduledWork} from '../src/model.js';
+import {predecessorChoices,taskTeamName,newRoadmap,editedEndRange,editedWorkRange,editedTaskRange,taskRange,createWorkingWork,moveScheduledWork} from '../src/model.js';
 import {legacyBase} from '../src/federal-calendar.js';
 
 const project=()=>newRoadmap('Синтетика','2027-02-01');
@@ -50,13 +50,13 @@ test('working effort stays fixed on move, right resize counts reachable working 
 test('fixed work form previews and applies the same end, rename preserves an old holiday',async()=>{
   const {readFileSync}=await import('node:fs');
   const js=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
-  const code=js.slice(js.indexOf('function workForm('),js.indexOf('function availabilityTeam('));
+  const code=js.slice(js.indexOf('function predecessorField('),js.indexOf('function availabilityTeam('));
   const r=project(),slot=r.slots[0],t={works:[]};
   const w={name:'Пример',slotId:slot.id,scheduleMode:'fixed',start:null,end:'2027-02-22'};
   const values=new Map(Object.entries({name:'Новое имя',slotId:slot.id,start:'',end:w.end}));
   const form={elements:{slotId:{value:slot.id},customSlot:{},name:{value:'Новое имя'}},addEventListener(){}};
   const element={querySelectorAll:()=>[],querySelector:()=>({})},preview={};let apply;
-  const inputs={resourceWarning:()=>'',roadmap:()=>r,projectTeamForTask:()=>null,previewProjectTeamComposition:()=>null,slotLabels:()=>new Map([[slot.id,'Слот']]),uid:()=> 'synthetic',teamWorkSlots:()=>[slot],
+  const inputs={predecessorChoices,taskTeamName,resourceWarning:()=>'',roadmap:()=>r,projectTeamForTask:()=>null,previewProjectTeamComposition:()=>null,slotLabels:()=>new Map([[slot.id,'Слот']]),uid:()=> 'synthetic',teamWorkSlots:()=>[slot],
     dialog:(_title,_fields,action)=>{apply=action;},input:()=>'',esc:String,datePair:()=>'',singleDate:()=>'',editedWorkRange,
     $:s=>s==='#editor form'?form:s==='#work-preview'?preview:element,dateFormData:()=>values,
     boundsLabel:v=>v.end,mutate:f=>f()};

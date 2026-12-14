@@ -76,7 +76,7 @@ test('task group and filter effects start after the new content is rendered',()=
 });
 
 const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
-const drag=app.slice(app.indexOf('function activateBar(bar)'),app.indexOf("document.addEventListener('keydown',e=>",app.indexOf('function startDrag(e)')));
+const drag=app.slice(app.indexOf('function hasDependencies('),app.indexOf('function paintDependencies('))+app.slice(app.indexOf('function activateBar(bar)'),app.indexOf("document.addEventListener('keydown',e=>",app.indexOf('function startDrag(e)')));
 
 test('bar resize blocks browser selection, paints once per date and releases a cancelled gesture',()=>{
   const flags=()=>{const values=new Set();return {add:name=>values.add(name),remove:name=>values.delete(name),has:name=>values.has(name)};};

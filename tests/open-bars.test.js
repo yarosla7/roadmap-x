@@ -155,3 +155,38 @@ test('work chart exposes valid bounds for masking overlapping availability in Cl
   assert.match(html,/class="vacation" style="left:[0-9.]+px;width:[0-9.]+px;--absence-left:[0-9.]+px"/);
   assert.match(html,/class="vacation-hatch"/);
 });
+
+test('Vice City keeps seven light task swatches distinct from all six team accents',()=>{
+  const accent=new Function('BAR_PALETTE',readFunction('teamDisplayColor')+';return teamDisplayColor;')(model.BAR_PALETTE);
+  const channels=hex=>hex.slice(1).match(/../g).map(value=>parseInt(value,16));
+  const families=model.BAR_PALETTE.families;
+  assert.equal(new Set(model.COLORS).size,7);
+  for(const [key] of TEAM_ACCENTS){
+    for(const family of families){
+      const team=channels(accent(key,null,family.value));
+      for(const mode of ['light','dark']){
+        const task=channels(family[mode].parent);
+        assert.ok(Math.hypot(...task.map((v,i)=>v-team[i]))>=45, key+' '+family.name+' '+mode);
+        assert.ok(task[0]*.2126+task[1]*.7152+task[2]*.0722>=180);
+      }
+    }
+  }
+  assert.equal(accent('#123456',null,model.COLORS[0]),'#123456');
+});
+
+test('light Classic lifts similar team colours without darkening the warm edge',()=>{
+  const {accent,fills,edge}=new Function('BAR_PALETTE',
+    ['teamDisplayColor','classicTaskFills','readableClassicFill','readableClassicTeam'].map(readFunction).join('\n')+
+    ';return {accent:teamDisplayColor,fills:classicTaskFills,edge:readableClassicTeam}')(model.BAR_PALETTE);
+  for(const [key] of TEAM_ACCENTS){
+    const base=accent(key,'light');
+    for(const color of model.COLORS){
+      const team=edge(base,fills(color)[0]);
+      for(const i of [1,3,5]){
+        assert.ok(parseInt(team.slice(i,i+2),16)>=parseInt(base.slice(i,i+2),16));
+      }
+    }
+  }
+  assert.equal(accent('#D5B58D','dark'),'#C69143');
+  assert.equal(edge(accent('#D5B58D','light'),fills('#F7E569')[0]),'#ffefe1');
+});

@@ -313,17 +313,26 @@ function teamCompositionGroup(group,index,saved){
       aria-label="Количество позиций · ${esc(group.label)}">
   </label>`;
 }
-function teamDisplayColor(color,theme){
+function teamDisplayColor(color,theme,taskColor){
   const key=color?.toLowerCase();
   const classic={
-    '#acbee0':['#73ACDE','#4388C2'],'#cba8c5':['#DB85B1','#C15B99'],
-    '#a4c4ac':['#76B887','#4E9D68'],'#d5b58d':['#E4AE63','#C69143'],
-    '#b7aedc':['#A787DA','#9467D7'],'#94c3c9':['#58B5B2','#36A6A1']
+    '#acbee0':['#8AC9FA','#4388C2'],'#cba8c5':['#FF9ECD','#C15B99'],
+    '#a4c4ac':['#96E4A8','#4E9D68'],'#d5b58d':['#FFC38D','#C69143'],
+    '#b7aedc':['#C5AAFA','#9467D7'],'#94c3c9':['#67E0DA','#36A6A1']
   }[key];
   if(theme&&classic)return classic[theme==='dark'?1:0];
-  const accents={'#acbee0':'#739ACD','#cba8c5':'#C77FAF','#a4c4ac':'#78AD84',
-    '#d5b58d':'#CA9860','#b7aedc':'#9B8ACA','#94c3c9':'#65A9B2'};
-  return theme?color:accents[key]??color;
+  const accents={'#acbee0':'#79BDFF','#cba8c5':'#FF86BF','#a4c4ac':'#91ECB2',
+    '#d5b58d':'#FFB563','#b7aedc':'#B69BFF','#94c3c9':'#55DEDD'};
+  if(theme||!accents[key])return color;
+  const accent=accents[key];
+  const family=taskColor&&BAR_PALETTE.families.find(item=>item.value.toLowerCase()===taskColor.toLowerCase());
+  if(!family)return accent;
+  // Give adjacent hues a brighter team edge in both appearances.
+  const channels=hex=>hex.slice(1).match(/../g).map(value=>parseInt(value,16));
+  const start=channels(accent);
+  const close=fill=>Math.hypot(...channels(fill).map((value,i)=>value-start[i]))<60;
+  if(!close(family.light.parent)&&!close(family.dark.parent))return accent;
+  return '#'+start.map(value=>Math.round(value+(255-value)*.73).toString(16).padStart(2,'0')).join('');
 }
 function teamColorField(color){
   const options=[['','Авто'],...TEAM_ACCENTS];
@@ -653,14 +662,14 @@ function bindBoardScrollKeys(board){
   });
 }
 
-function dependencyRoute(source,target,chartWidth){
+function dependencyRoute(source,target,chartWidth,startOnly=false){
   const down=source.top<target.top,sy=down?source.bottom:source.top;
   const ty=(target.top+target.bottom)/2,run=8;
   const inset=Math.min(4,(source.right-source.left)/2);
   const preferred=source.right-inset;
   const minPort=Math.max(source.left+inset,preferred-run);
   const sides=[{edge:target.left,sign:-1},{edge:target.right,sign:1}]
-    .filter(({edge,sign})=>edge+sign*run>=0&&edge+sign*run<=chartWidth);
+    .filter(({edge,sign})=>(!startOnly||sign<0||target.left<run)&&edge+sign*run>=0&&edge+sign*run<=chartWidth);
   // Slide the source port a few pixels for tight gaps. Intermediate bars paint above the link.
   for(const {edge,sign} of sides){
     const corridor=edge+sign*run;
@@ -690,24 +699,31 @@ function dependencyPath(points){
   return path+'L'+x2+' '+y2+'M'+(baseX-4*dy)+' '+(baseY+4*dx)+'L'+x2+' '+y2+'L'+(baseX+4*dy)+' '+(baseY-4*dx);
 
 }
+function hasDependencies(project){
+  return project.tasks.some(task=>task.afterTaskId||task.works.some(work=>work.afterTaskId));
+}
 function paintDependencies(project){
-  if(!project.tasks.some(task=>task.afterTaskId))return;
+  if(!hasDependencies(project))return;
   const rows=$('.chart-rows'),bars=new Map();
   rows.querySelector('.dependency-layer')?.remove();
-  for(const bar of rows.querySelectorAll('.task-bar[data-task]'))bars.set(bar.dataset.task,bar);
+  for(const bar of rows.querySelectorAll('.task-bar[data-task],.work-bar[data-work]'))bars.set(bar.dataset.work??bar.dataset.task,bar);
   const frame=rows.getBoundingClientRect();
   const boxes=new Map();
-  for(const bar of bars.values()){
-    const rect=bar.getBoundingClientRect();
-    boxes.set(bar,{left:rect.left-frame.left,right:rect.right-frame.left,
-      top:rect.top-frame.top,bottom:rect.bottom-frame.top});
+  function box(bar){
+    if(!boxes.has(bar)){
+      const rect=bar.getBoundingClientRect();
+      boxes.set(bar,{left:rect.left-frame.left,right:rect.right-frame.left,
+        top:rect.top-frame.top,bottom:rect.bottom-frame.top});
+    }
+    return boxes.get(bar);
   }
   const ranges=new Map(project.tasks.map(task=>[task.id,taskRange(task)]));
   const paths=[];
-  for(const task of project.tasks){
-    const from=bars.get(task.afterTaskId),to=bars.get(task.id);
-    if(!from||!to||!ranges.get(task.afterTaskId)?.end||!ranges.get(task.id)?.start)continue;
-    const points=dependencyRoute(boxes.get(from),boxes.get(to),frame.width);
+  for(const task of project.tasks)for(const item of [task,...task.works]){
+    if(!item.afterTaskId)continue;
+    const from=bars.get(item.afterTaskId),to=bars.get(item.id);
+    if(!from||!to||!ranges.get(item.afterTaskId)?.end||!(item===task?ranges.get(task.id):item)?.start)continue;
+    const points=dependencyRoute(box(from),box(to),frame.width,item!==task);
     if(!points)continue;
     const d=dependencyPath(points);
     paths.push('<path d="'+d+'"/>');
@@ -1090,7 +1106,8 @@ function classicTaskFills(color){
   const pair={
     '#b5a1d8':['#D5B8F4','#BDA4F2'], '#d79db8':['#F4B4CC','#EF96BA'],
     '#8fbfb4':['#F9BEA5','#F7A484'], '#93b3d5':['#A4D1EF','#7ABCEA'],
-    '#d5ae83':['#F8D497','#F2C16E']
+    '#d5ae83':['#F8D497','#F2C16E'],
+    '#65dbc9':['#89DFD2','#6ED5C4'], '#f7e569':['#F7EB94','#F5E274']
   }[color.toLowerCase()];
   return pair??[color,color];
 }
@@ -1105,7 +1122,14 @@ function readableClassicFill(color,minimum=162){
   return '#'+rgb.map(v=>Math.ceil(v+(255-v)*lift).toString(16).padStart(2,'0')).join('');
 }
 function readableClassicTeam(team,end){
-  return separatedTeamFill(team,end,false);
+  // Separate similar colours by lifting the team edge only in light Classic.
+  const channels=hex=>hex.slice(1).match(/../g).map(value=>parseInt(value,16));
+  const start=channels(readableClassicFill(team,185));
+  const target=channels(end);
+  const distance=rgb=>Math.hypot(...rgb.map((v,i)=>v-target[i]));
+  const tint=start.map(v=>Math.round(v+(255-v)*.74));
+  const display=distance(start)<54&&distance(tint)>distance(start)?tint:start;
+  return '#'+display.map(v=>v.toString(16).padStart(2,'0')).join('');
 }
 function separatedTeamFill(team,end,dark=false){
   const rgb=color=>color.slice(1).match(/../g).map(v=>parseInt(v,16));
@@ -1186,7 +1210,7 @@ function taskLabelStyle(teamColor,taskColor,open,glass=false,classic=null){
   function paint(theme){
     const dark=theme==='dark';
     if(classic&&!dark)return glass?'--classic-glass-label-light:#211A27;':'--classic-label-light:#211A27;';
-    const end=classic?rgb(classic[theme].end):family?mix(rgb(family[theme].parent),rgb(dark?'#865879':'#80506e'),dark ? .14 : .18):rgb(taskColor);
+    const end=classic?rgb(classic[theme].end):family?rgb(family[theme].parent):rgb(taskColor);
     const stops=[classic?rgb(classic[theme].team):team,end];
     if(open)stops.push(rgb(dark?'#211b30':'#fffcff'));
     const low=team.map((_,i)=>Math.min(...stops.map(c=>c[i])));
@@ -1197,7 +1221,7 @@ function taskLabelStyle(teamColor,taskColor,open,glass=false,classic=null){
     const fillHigh=glass?mix(high,surfaceHigh,.24):high;
     const shaded=mix(fillLow,rgb('#33273d'),.05);
     let floor=Math.min(...[shaded,mix(shaded,rgb('#3d3250'),.181),mix(shaded,rgb('#65431e'),.24)].map(luminance));
-    if(classic){
+    if(classic||family){
       // Linear interpolation preserves weighted sRGB. Convex linearization gives
       // a safe lower bound without combining minima from unrelated endpoints.
       const weighted=c=>c[0]*.2126+c[1]*.7152+c[2]*.0722;
@@ -1211,7 +1235,7 @@ function taskLabelStyle(teamColor,taskColor,open,glass=false,classic=null){
     }
     const bright=mix(fillHigh,[1,1,1],glass ? .05 : 0);
     const ceiling=Math.max(luminance(bright),luminance(mix(bright,rgb('#f6d8af'),.161)));
-    const inks=classic?['#403647','#302736','#211a27','#17121c','#0c1016']:['#403647','#302736','#211a27','#17121c'];
+    const inks=classic||family?['#403647','#302736','#211a27','#17121c','#0c1016']:['#403647','#302736','#211a27','#17121c'];
     const ink=inks.find(hex=>(floor+.05)/(luminance(rgb(hex))+.05)>=4.5);
     const pale='#fff9ff';
     const needsShadow=!ink&&(luminance(rgb(pale))+.05)/(ceiling+.05)<4.5;
@@ -1243,7 +1267,7 @@ const slot=w?workSlots.get(w.slotId):null;
 const color=w?slot.fill:t.color;
 const family=w?'--work-light:var(--color);--work-dark:var(--color);--stroke-light:#837A8D;--stroke-dark:#A39AAD':familyStyle(color);
 const teamKeyColor=!w&&geometry?teamBarColor(r,t,catalogById):null;
-const teamColor=teamKeyColor?teamDisplayColor(teamKeyColor):null;
+const teamColor=teamKeyColor?teamDisplayColor(teamKeyColor,null,color):null;
 let labelStyle='';
 if(teamColor&&!t.completed){
   const [light,dark]=classicTaskFills(color),open=!completeRange(actual);
@@ -1523,9 +1547,7 @@ function taskForm(t,repeatDefaults,archiveId){
   const search=!editing&&!archived&&r.backlog?.length;
   const titleField=search?`<label class="field">Название задачи<input name="name" required maxlength="200" list="archive-names" autocomplete="off" aria-description="Поиск по бэклогу этого проекта"></label>
     <datalist id="archive-names">${r.backlog.map((item,index)=>`<option value="${esc(item.name)}" label="${esc(taskLabel(item,index))}" data-archive-id="${esc(item.id)}"></option>`).join('')}</datalist>`:input('Название задачи','name',t?.name);
-  const dependencies=predecessorChoices(r,t?.id);
-  const afterField=`<label class="field">После задачи<select name="afterTask"><option value="">Нет зависимости</option>
-    ${dependencies.map((item,index)=>`<option value="${esc(item.id)}" ${item.id===t?.afterTaskId?'selected':''}>${esc(taskLabel(item,index))}</option>`).join('')}</select></label>`;
+  const afterField=predecessorField(r,t?.id,t?.afterTaskId);
   const fields='<div class="task-fields">'+titleField+
     '<div class="task-team-priority">'+choice+
     '<label class="field">Приоритет<select name="priority">'+[['low','Низкий'],['medium','Средний'],['high','Высокий']].map(([value,label])=>
@@ -1675,6 +1697,11 @@ function captureWorkRows(taskId){
     }
   };
 }
+function predecessorField(project,ownerId,selected){
+  const choices=predecessorChoices(project,ownerId);
+  return `<label class="field">После задачи<select name="afterTask"><option value="">Нет зависимости</option>
+    ${choices.map((task,index)=>`<option value="${esc(task.id)}" ${task.id===selected?'selected':''}>${esc(task.name+' · '+(taskTeamName(project,task)||'Без команды')+' · '+(index+1))}</option>`).join('')}</select></label>`;
+}
 function workForm(t,w) {
   if(!t)return;
   const r=roadmap(),team=projectTeamForTask(r,t);
@@ -1691,6 +1718,7 @@ function workForm(t,w) {
     ${legacy?`<div id="fixed-fields"><h3>Сохранённый график</h3>${datePair(w.start??'',w.end??'',['Начало','Конец'],['start','end'],false)}</div><button type="button" id="set-working">Задать длительность</button>`:''}
     <div id="working-fields"><div class="form-grid work-date-duration">${singleDate('Начало','requestedStart',w?.scheduleMode==='working'?w.requestedStart:w?.start||t.start||r.anchor)}
     <label class="field">Длительность, раб. дн.<input name="durationDays" type="number" min="1" max="1827" step="1" required value="${w?.scheduleMode==='working'?w.durationDays:legacy?'':5}"></label></div></div>
+    ${predecessorField(r,t.id,w?.afterTaskId)}
     <div class="work-calculation" role="status"><p id="work-preview"></p><p id="work-conflict" hidden></p></div>`,f=>{
       const name=f.get('name').trim();if(!name)throw Error('Введите название');const values=readWork(f,name);
       const warning=resourceWarning(planning,t,{...values,id:w?.id});
@@ -1701,7 +1729,10 @@ function workForm(t,w) {
           r.slots.push(...updated.slots);
         }
         if(f.get('slotId')==='__other')r.slots.push({id:customSlotId,name:f.get('customSlot').trim(),unavailable:[]});
-        if(w)Object.assign(w,values);else t.works.push(createWorkingWork(r,values,taskTeamScope(t)));
+        const work=w?Object.assign(w,values):createWorkingWork(r,values,taskTeamScope(t));
+        const after=f.get('afterTask');
+        if(after)work.afterTaskId=after;else delete work.afterTaskId;
+        if(!w)t.works.push(work);
       },null,r);
       if(applied&&warning)notify(warning);
       if(applied&&animateRows){
@@ -2117,7 +2148,7 @@ function startDrag(e) {
   board.classList.add('bar-gesture');
   el.classList.add('dragging');
   let linkFrame=0;
-  const hasLinks=roadmap().tasks.some(task=>task.afterTaskId);
+  const hasLinks=hasDependencies(roadmap());
   function move(ev) {
     if(ev.pointerId!==e.pointerId)return;
     sampleSelection();

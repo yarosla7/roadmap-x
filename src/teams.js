@@ -230,6 +230,7 @@ export function copyRoadmap(source,name,makeId,remapCatalog){
     if(task.afterTaskId!==undefined)task.afterTaskId=taskIds.get(task.afterTaskId);
     if(task.projectTeamId)task.projectTeamId=projectTeamIds.get(task.projectTeamId);
     for(const work of task.works){
+      if(work.afterTaskId!==undefined)work.afterTaskId=taskIds.get(work.afterTaskId);
       work.id=makeId();
       work.slotId=slotIds.get(work.slotId);
     }

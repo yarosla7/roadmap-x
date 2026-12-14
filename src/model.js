@@ -7,7 +7,155 @@ export const VERSION = 9;
 export const emptyLibrary = () => ({schemaVersion:VERSION,activeId:null,roadmaps:[]});
 export const STORAGE_KEY = 'rmx.roadmaps.v9';
 export const LEGACY_STORAGE_KEY = 'rmx.roadmaps.v1';
-export const BAR_PALETTE = {"version":1,"name":"RM X · Five soft families","text":{"parent":"#2B2336","work":"#3A3047"},"surfaces":{"light":"#FFFCFF","dark":"#211B30"},"patterns":{"weekend":{"angle":135,"step":4,"width":1.25,"ink":"#3D3250","alpha":0.18},"unavailable":{"angle":45,"step":4,"width":1.5,"ink":"#65431E","alpha":0.24,"wash":"#F6D8AF","washAlpha":0.16}},"estimate":{"lightStroke":"#80638D","darkStroke":"#E2C5F2","lightFill":"#C7B6DD22","darkFill":"#C7A4E422","dash":"4 3","height":7},"release":{"light":"#B62E4D","dark":"#FF829A"},"families":[{"id":"lilac","name":"Сирень","value":"#B5A1D8","light":{"parent":"#BDA5D0","work":"#EADFF1","stroke":"#7A5B8D"},"dark":{"parent":"#CAB0DC","work":"#E1D1EA","stroke":"#AF8FC1"}},{"id":"rose","name":"Роза","value":"#D79DB8","light":{"parent":"#D89FB9","work":"#F5E0E9","stroke":"#90516E"},"dark":{"parent":"#E0ACC4","work":"#EED5E1","stroke":"#C58EA9"}},{"id":"mint","name":"Коралл","value":"#8FBFB4","light":{"parent":"#E5ADA1","work":"#F9E6DF","stroke":"#A06155"},"dark":{"parent":"#ECBCAF","work":"#F0DAD2","stroke":"#CB9A8D"}},{"id":"sky","name":"Небо","value":"#93B3D5","light":{"parent":"#BDD4E4","work":"#E8F1F7","stroke":"#718EA5"},"dark":{"parent":"#C4DCEB","work":"#DDEBF3","stroke":"#9BB7CC"}},{"id":"sand","name":"Абрикос","value":"#D5AE83","light":{"parent":"#E7BA8C","work":"#FAEBDD","stroke":"#9B6A3F"},"dark":{"parent":"#EDC59F","work":"#F1E1D2","stroke":"#C5A17F"}}]};
+export const BAR_PALETTE = {
+  "version": 2,
+  "name": "RM X · Vice City",
+  "text": {
+    "parent": "#2B2336",
+    "work": "#3A3047"
+  },
+  "surfaces": {
+    "light": "#FFFCFF",
+    "dark": "#211B30"
+  },
+  "patterns": {
+    "weekend": {
+      "angle": 135,
+      "step": 4,
+      "width": 1.25,
+      "ink": "#3D3250",
+      "alpha": 0.18
+    },
+    "unavailable": {
+      "angle": 45,
+      "step": 4,
+      "width": 1.5,
+      "ink": "#65431E",
+      "alpha": 0.24,
+      "wash": "#F6D8AF",
+      "washAlpha": 0.16
+    }
+  },
+  "estimate": {
+    "lightStroke": "#80638D",
+    "darkStroke": "#E2C5F2",
+    "lightFill": "#C7B6DD22",
+    "darkFill": "#C7A4E422",
+    "dash": "4 3",
+    "height": 7
+  },
+  "release": {
+    "light": "#B62E4D",
+    "dark": "#FF829A"
+  },
+  "families": [
+    {
+      "id": "lilac",
+      "name": "Сирень",
+      "value": "#B5A1D8",
+      "light": {
+        "parent": "#D6BAFF",
+        "work": "#EADFF1",
+        "stroke": "#7A5B8D"
+      },
+      "dark": {
+        "parent": "#D2ADFF",
+        "work": "#E1D1EA",
+        "stroke": "#AF8FC1"
+      }
+    },
+    {
+      "id": "rose",
+      "name": "Роза",
+      "value": "#D79DB8",
+      "light": {
+        "parent": "#FFA9D7",
+        "work": "#F5E0E9",
+        "stroke": "#90516E"
+      },
+      "dark": {
+        "parent": "#FFA1D4",
+        "work": "#EED5E1",
+        "stroke": "#C58EA9"
+      }
+    },
+    {
+      "id": "mint",
+      "name": "Коралл",
+      "value": "#8FBFB4",
+      "light": {
+        "parent": "#FFB69F",
+        "work": "#F9E6DF",
+        "stroke": "#A06155"
+      },
+      "dark": {
+        "parent": "#FFAC95",
+        "work": "#F0DAD2",
+        "stroke": "#CB9A8D"
+      }
+    },
+    {
+      "id": "sky",
+      "name": "Небо",
+      "value": "#93B3D5",
+      "light": {
+        "parent": "#9DDFFF",
+        "work": "#E8F1F7",
+        "stroke": "#718EA5"
+      },
+      "dark": {
+        "parent": "#8CDAFF",
+        "work": "#DDEBF3",
+        "stroke": "#9BB7CC"
+      }
+    },
+    {
+      "id": "sand",
+      "name": "Абрикос",
+      "value": "#D5AE83",
+      "light": {
+        "parent": "#FFD091",
+        "work": "#FAEBDD",
+        "stroke": "#9B6A3F"
+      },
+      "dark": {
+        "parent": "#FFC580",
+        "work": "#F1E1D2",
+        "stroke": "#C5A17F"
+      }
+    },
+    {
+      "id": "lagoon",
+      "name": "Лагуна",
+      "value": "#65DBC9",
+      "light": {
+        "parent": "#8BEEDB",
+        "work": "#D5FBF3",
+        "stroke": "#36867F"
+      },
+      "dark": {
+        "parent": "#76E8D4",
+        "work": "#C4F5ED",
+        "stroke": "#61C7B6"
+      }
+    },
+    {
+      "id": "lemon",
+      "name": "Лимон",
+      "value": "#F7E569",
+      "light": {
+        "parent": "#FFF28C",
+        "work": "#FFF8D6",
+        "stroke": "#92812A"
+      },
+      "dark": {
+        "parent": "#FFED74",
+        "work": "#FFF6BE",
+        "stroke": "#D2BF56"
+      }
+    }
+  ]
+};
 export const COLORS = BAR_PALETTE.families.map(f=>f.value.toLowerCase());
 const DAY = 86400000;
 const DEFAULT_LEGACY_BASE=legacyBase();
@@ -339,7 +487,11 @@ export function archivePlanTask(project,task){
   if(index<0)throw Error('Задача больше не входит в этот план');
   project.tasks.splice(index,1);
   delete task.afterTaskId;
-  for(const other of project.tasks)if(other.afterTaskId===task.id)delete other.afterTaskId;
+  for(const work of task.works)delete work.afterTaskId;
+  for(const other of project.tasks){
+    if(other.afterTaskId===task.id)delete other.afterTaskId;
+    for(const work of other.works)if(work.afterTaskId===task.id)delete work.afterTaskId;
+  }
   (project.backlog??=[]).push(task);
 }
 export function archiveWorkAssignments(project,original,draft){
@@ -370,13 +522,21 @@ export function restorePlanTask(project,id,draft,confirmedOmissions=[]){
   project.backlog.splice(index,1);
   project.tasks.push(draft);
 }
-export function predecessorChoices(project,taskId){
-  // Exclude the whole downstream branch, including the edited task.
-  const children=new Map();
-  for(const task of project.tasks)if(task.afterTaskId){
-    if(!children.has(task.afterTaskId))children.set(task.afterTaskId,[]);
-    children.get(task.afterTaskId).push(task.id);
+// A predecessor of any work must also finish before its owner can complete.
+function dependencyChildren(tasks){
+  const children=new Map(tasks.map(task=>[task.id,new Set()]));
+  for(const task of tasks){
+    for(const item of [task,...task.works]){
+      if(item.afterTaskId===undefined)continue;
+      const next=children.get(item.afterTaskId);
+      if(!next)throw Error('Предшественник должен быть активной задачей этого проекта');
+      next.add(task.id);
+    }
   }
+  return children;
+}
+export function predecessorChoices(project,taskId){
+  const children=dependencyChildren(project.tasks);
   const excluded=new Set(),pending=[taskId];
   while(pending.length){
     const id=pending.pop();
@@ -386,19 +546,21 @@ export function predecessorChoices(project,taskId){
   return project.tasks.filter(task=>!excluded.has(task.id));
 }
 function validateDependencies(tasks){
-  const byId=new Map(tasks.map(t=>[t.id,t])),done=new Set();
-  for(const task of tasks){
-    const visiting=new Set();
-    let node=task;
-    while(node&&!done.has(node.id)){
-      if(visiting.has(node.id))throw Error('Циклическая зависимость задач');
-      visiting.add(node.id);
-      if(node.afterTaskId===undefined)break;
-      node=byId.get(node.afterTaskId);
-      if(!node)throw Error('Предшественник должен быть активной задачей этого проекта');
+  const children=dependencyChildren(tasks);
+  const remaining=new Map(tasks.map(task=>[task.id,0]));
+  for(const next of children.values())for(const id of next)remaining.set(id,remaining.get(id)+1);
+  const ready=tasks.filter(task=>remaining.get(task.id)===0).map(task=>task.id);
+  let visited=0;
+  while(ready.length){
+    const id=ready.pop();
+    visited++;
+    for(const child of children.get(id)){
+      const count=remaining.get(child)-1;
+      remaining.set(child,count);
+      if(!count)ready.push(child);
     }
-    for(const id of visiting)done.add(id);
   }
+  if(visited!==tasks.length)throw Error('Циклическая зависимость задач');
 }
 export function validate(data) {
   const assert=(condition,message)=>{if(!condition)throw Error(message);};
@@ -443,7 +605,7 @@ export function validate(data) {
     }
     assert(Array.isArray(r.tasks)&&r.tasks.length<=1000,'Некорректные задачи');
     assert(r.backlog===undefined||data.schemaVersion>=9&&Array.isArray(r.backlog)&&r.backlog.length<=1000,'Некорректный бэклог проекта');
-    for(const archived of r.backlog??[])assert(archived.afterTaskId===undefined,'Архивная задача не участвует в зависимостях');
+    for(const archived of r.backlog??[])assert(archived.afterTaskId===undefined&&archived.works?.every(work=>work.afterTaskId===undefined),'Архивная задача не участвует в зависимостях');
     validateDependencies(r.tasks);
     for(const t of [...r.tasks,...r.backlog??[]]){id(t.id);
       assert(t.afterTaskId===undefined||data.schemaVersion>=9,'Связь требует формат 9');name(t.name);assert(typeof t.team==='string'&&t.team.length<=200,'Некорректная команда');
@@ -454,7 +616,7 @@ export function validate(data) {
         new Set(t.planningProcesses).size===t.planningProcesses.length&&t.planningProcesses.every(role=>
           PLANNING_PROCESS_ROLES.includes(role)&&projectProcesses.has(role)),'Некорректные процессы задачи');
       (data.schemaVersion>=4?optionalRange:range)(t.start,t.end);assert(/^#[0-9a-f]{6}$/i.test(t.color),'Некорректный цвет');if(t.release)day(t.release);if(t.estimate)range(t.estimate.start,t.estimate.end);assert(Array.isArray(t.works)&&t.works.length<=1000,'Некорректные работы');
-      for(const w of t.works){id(w.id);name(w.name);assert(r.slots.some(s=>s.id===w.slotId),'Не найден слот работы');
+      for(const w of t.works){assert(w.afterTaskId===undefined||data.schemaVersion>=9,'Связь требует формат 9');id(w.id);name(w.name);assert(r.slots.some(s=>s.id===w.slotId),'Не найден слот работы');
         assert(owners.get(w.slotId)===t.projectTeamId||processSlots.has(w.slotId),'Слот не принадлежит команде задачи');
         (data.schemaVersion>=4&&w.scheduleMode!=='working'?optionalRange:range)(w.start,w.end);assert(w.scheduleMode===undefined||['fixed','working'].includes(w.scheduleMode),'Неизвестный способ планирования');if(w.scheduleMode==='working'){day(w.requestedStart);assert(Number.isInteger(w.durationDays)&&w.durationDays>0&&w.durationDays<=1827,'Длительность — целое число от 1 до 1827 рабочих дней');}}
     }

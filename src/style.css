@@ -206,9 +206,9 @@ footer{padding-left:30px}
 /* A week containing only the endpoint gets its round cap, without a half-cell stub. */
 .calendar-grid .range-end.week-start:before,.calendar-grid .range-start.week-end:before{display:none}
 /* 0.8.1: one continuous parent/work group, painted inside unchanged row boxes. */
-.list-row{position:relative;isolation:isolate;--group-tone:color-mix(in srgb,var(--parent-light) 82%,#80506e)}
+.list-row{position:relative;isolation:isolate;--group-tone:var(--parent-light)}
 .native-app[data-appearance] .list-row,.native-app[data-appearance] .list-row:hover,.list-row:hover{background:var(--surface);border-bottom-color:transparent}
-.native-app[data-appearance="dark"] .list-row{--group-tone:color-mix(in srgb,var(--parent-dark) 86%,#865879)}
+.native-app[data-appearance="dark"] .list-row{--group-tone:var(--parent-dark)}
 .list-row:before{content:'';position:absolute;inset:0 6px;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--group-tone) 12%,var(--surface));border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-right:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
 .list-row.group-first:before{top:2px;border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-top-left-radius:10px;border-top-right-radius:10px}
 .list-row.group-last:before{bottom:2px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-bottom-left-radius:10px;border-bottom-right-radius:10px}
@@ -218,7 +218,7 @@ footer{padding-left:30px}
 .list-row:before{bottom:-1px}.list-row.group-last:before{bottom:2px}
 
 /* Saved palette values are stable keys; dots and choices show the mapped display colors. */
-.color-swatch{background:color-mix(in srgb,var(--parent-light) 82%,#80506e)}.native-app[data-appearance="dark"] .color-swatch{background:color-mix(in srgb,var(--parent-dark) 86%,#865879)}
+.color-swatch{background:var(--parent-light)}.native-app[data-appearance="dark"] .color-swatch{background:var(--parent-dark)}
 
 /* 0.8.4: a fixed action column, revealed without changing row geometry. */
 .work-availability{width:31.453125px;min-width:31.453125px;flex:none;height:32px;padding:6px;display:flex;align-items:center;justify-content:center;color:var(--muted);opacity:0;transition:opacity .12s}
@@ -339,7 +339,7 @@ dialog.compact-availability{width:520px}.compact-availability .availability-cont
 .task-detail-grid > .date-single-field{grid-column:2 / -1}
 .task-detail-grid .palette-field{min-inline-size:0;margin:0}
 .task-detail-grid .palette-field legend{line-height:18px;margin-bottom:var(--task-label-gap)}
-.task-detail-grid .palette{min-height:var(--task-control-size);flex-wrap:wrap;gap:8px}
+.task-detail-grid .palette{min-height:var(--task-control-size);flex-wrap:wrap;gap:8px 6px}
 .task-detail-grid .palette i{width:24px;height:24px;flex:none}
 #task-estimate{margin-top:12px}
 .task-estimate-editor,.task-estimate-summary{display:grid;gap:8px}
@@ -620,11 +620,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* Paint inside the bar, below its calendar hatch, label and handles. */
 .native-app[data-appearance] .task-bar {
-  --task-end:color-mix(in srgb,var(--parent-light) 82%,#80506e);
+  --task-end:var(--parent-light);
   --team-fill:var(--team-base);
-  --task-paint:linear-gradient(90deg,var(--team-fill) 0% 19%,var(--task-end) 41% 100%);
+  --task-paint:linear-gradient(90deg,var(--team-fill) 0% var(--team-stop,19%),var(--task-end) var(--blend-stop,41%) 100%);
 }
-.native-app[data-appearance="dark"] .task-bar {--task-end:color-mix(in srgb,var(--parent-dark) 86%,#865879)}
+.native-app[data-appearance="dark"] .task-bar {--task-end:var(--parent-dark)}
+.native-app[data-scheme="vice"][data-appearance="dark"] .task-bar:not(.completed-bar) {
+  --vice-opacity:87%;
+  --team-stop:22%;
+  --blend-stop:55%;
+}
 .native-app[data-appearance] .task-bar:not(.open-start):not(.open-end),
 .native-app[data-appearance] .task-bar .open-ink {background-image:var(--bar-sheen,linear-gradient(transparent,transparent)),var(--task-paint)}
 .native-app[data-appearance] .work-bar.known-family:not(.open-start):not(.open-end),
@@ -642,7 +647,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   --glass-shadow:var(--glass-label-shadow-dark,none);
 }
 .native-app[data-appearance][data-bar-material="glass"]:not(.reduce-transparency) .task-bar {
-  --task-paint:linear-gradient(90deg,color-mix(in srgb,var(--team-fill) 76%,transparent) 0% 25%,color-mix(in srgb,var(--task-end) 76%,transparent) 42% 100%);
+  --task-paint:linear-gradient(90deg,color-mix(in srgb,var(--team-fill) var(--vice-opacity,76%),transparent) 0% var(--team-stop,25%),color-mix(in srgb,var(--task-end) var(--vice-opacity,76%),transparent) var(--blend-stop,42%) 100%);
 }
 .native-app[data-appearance][data-bar-material="glass"]:not(.reduce-transparency) :is(.task-bar,.task-bar .open-ink) {
   background-color:transparent;
@@ -690,7 +695,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 .team-color-field .palette {flex-wrap:wrap}
 .team-color-field .palette i {background:var(--team-swatch)}
-.native-app[data-appearance="light"][data-scheme="classic"] .team-color-field .palette i {background:var(--team-swatch-light)}
+.native-app[data-appearance="light"][data-scheme] .team-color-field .palette i {background:var(--team-swatch-light)}
 .native-app[data-appearance="dark"][data-scheme="classic"] .team-color-field .palette i {background:var(--team-swatch-dark)}
 .team-color-field small {display:block;margin-top:6px;color:var(--muted)}
 
@@ -733,16 +738,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .native-app[data-scheme="classic"][data-appearance] .work-bar.known-family{--open-stroke:var(--boundary)}
 .native-app[data-scheme="classic"][data-appearance].increase-contrast .work-bar{--open-stroke:var(--ink)}
 
-.native-app[data-scheme="classic"][data-appearance="light"] .color-swatch{background:var(--classic-task-light,var(--color))}
+.native-app[data-scheme][data-appearance="light"] .color-swatch{background:var(--classic-task-light,var(--color))}
 .native-app[data-scheme="classic"][data-appearance="dark"] .color-swatch{background:var(--classic-task-dark,var(--color))}
 
-.native-app[data-scheme="classic"][data-appearance="light"] .task-bar {
+.native-app[data-scheme][data-appearance="light"] .task-bar {
   --team-fill:var(--classic-team-light);--task-end:var(--classic-readable-end);
 }
-.native-app[data-scheme="classic"][data-appearance="light"] .task-bar .bar-label {
+.native-app[data-scheme][data-appearance="light"] .task-bar .bar-label {
   color:var(--classic-label-light);text-shadow:none
 }
-.native-app[data-scheme="classic"][data-appearance="light"][data-bar-material="glass"]:not(.reduce-transparency) .task-bar .bar-label {
+.native-app[data-scheme][data-appearance="light"][data-bar-material="glass"]:not(.reduce-transparency) .task-bar .bar-label {
   color:var(--classic-glass-label-light);text-shadow:none
 }
 
@@ -837,4 +842,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 .native-app[data-appearance] .completed-bar:not(.open-start,.open-end) {
   border-color:var(--completed-stroke);
+}
+
+/* A light bridge keeps opposing hues from turning muddy on a white chart. */
+.native-app[data-appearance="light"] .task-bar.known-family:not(.completed-bar) {
+  --team-edge:color-mix(in srgb,var(--team-fill) 75%,white);
+  --bridge:color-mix(in srgb,color-mix(in srgb,var(--team-edge),var(--task-end)) 64%,white);
+  --paint-alpha:100%;
+  --task-paint:linear-gradient(90deg,
+    color-mix(in srgb,var(--team-edge) var(--paint-alpha),transparent) 0% var(--team-stop,19%),
+    color-mix(in srgb,var(--bridge) var(--paint-alpha),transparent) calc((var(--team-stop,19%) + var(--blend-stop,41%)) / 2),
+    color-mix(in srgb,var(--task-end) var(--paint-alpha),transparent) var(--blend-stop,41%) 100%);
+}
+.native-app[data-appearance="light"][data-bar-material="glass"]:not(.reduce-transparency) .task-bar.known-family:not(.completed-bar) {
+  --paint-alpha:var(--vice-opacity,76%);
 }

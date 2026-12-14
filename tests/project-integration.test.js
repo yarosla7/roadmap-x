@@ -642,12 +642,12 @@ test('work editor cancellation keeps typed input; confirmed deletion changes onl
   const form={elements:{slotId:{value:slotId},customSlot:{},name:{value:'Неприменённое имя'}},addEventListener(){}};
   const simple={querySelectorAll:()=>[]},editor={open:true,close(){this.open=false;}},trigger={focus(){}};
   const nodes={'#editor':editor,'#editor form':form,'#delete-work':trigger,'#delete-work-confirm':confirm,'#work-preview':{},'#work-conflict':{}};
-  let footer;const scope={workspace,roadmap:()=>r,projectTeamForTask:()=>null,previewProjectTeamComposition:()=>null,uid,slotLabels:()=>new Map(),teamWorkSlots:()=>r.slots,
+  let footer;const scope={predecessorChoices,taskTeamName,workspace,roadmap:()=>r,projectTeamForTask:()=>null,previewProjectTeamComposition:()=>null,uid,slotLabels:()=>new Map(),teamWorkSlots:()=>r.slots,
     dialog:(_title,_body,_apply,extra)=>{footer=extra;},esc:String,input:()=>'',singleDate:()=>'',datePair:()=>'',
     $:q=>nodes[q]??simple,dateFormData:()=>new Map([['slotId',slotId],['start','2026-12-21'],['end','2026-12-30']]),
     editedWorkRange,boundsLabel:()=>'Даты',resourceWarning:()=>'Пересечение загрузки',mutate:h.mutate,
     captureWorkRows:()=>()=>{},motion:{play(){}},requestAnimationFrame:()=>{}};
-  const open=new Function(...Object.keys(scope),source('function workForm(','function availabilityTeam(')+'return workForm;')(...Object.values(scope));
+  const open=new Function(...Object.keys(scope),source('function predecessorField(','function availabilityTeam(')+'return workForm;')(...Object.values(scope));
   open(task);assert.equal(footer,'');
   open(task,task.works[0]);assert.match(footer,/Удалить работу «Одинаковое имя»/);
   assert.match(nodes['#work-preview'].textContent,/Даты/);assert.equal(nodes['#work-conflict'].textContent,'Пересечение загрузки');
@@ -755,4 +755,26 @@ test('dependency routing stays short through intervening bars and enters at the 
   const atEnd=route(bar(245,248,110),bar(190,250,10),250);
   assert.deepEqual(atEnd.at(-1),[190,25]);
   assert.ok(atEnd.at(-2)[0]<=182);
+});
+
+test('work dependency is scoped to the saved plan and one Undo restores its dates and link',async()=>{
+  const base=rawLibrary('A','B'),project=base.roadmaps[0];
+  const common={start:null,end:null,color:COLORS[0]};
+  project.tasks=[
+    {...common,id:'source',name:'Опросы',team:'Исследования',works:[]},
+    {...common,id:'target',name:'Запуск',team:'Платформа',works:[
+      {id:'work',name:'ИТ',slotId:project.slots[0].id,scheduleMode:'fixed',start:'2026-12-10',end:'2026-12-12'}]}
+  ];
+  const {h,working}=setup(base);
+  const current=working.roadmaps[0];
+  working.roadmaps[1].name='Другой черновик';
+  h.mutate(()=>{current.tasks[1].works[0].afterTaskId='source';},null,current);
+  assert.deepEqual(JSON.parse(h.raw()),base);
+  await h.act('save');
+  const reopened=parse(h.raw());
+  assert.deepEqual(reopened.roadmaps[0].tasks[1].works[0],{...project.tasks[1].works[0],afterTaskId:'source'});
+  assert.equal(reopened.roadmaps[1].name,'B');
+  await h.act('undo');
+  assert.deepEqual(h.state().roadmaps[0],project);
+  assert.equal(h.state().roadmaps[1].name,'Другой черновик');
 });
