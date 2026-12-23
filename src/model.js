@@ -342,8 +342,9 @@ export function rememberTeam(r,value){const key=textKey(value);if(!key)return ''
 export function taskTeamScope(task) {
   return task.projectTeamId?{projectTeamId:task.projectTeamId}:textKey(task.team);
 }
-export function taskTeamName(project,task) {
-  return projectTeamForTask(project,task)?.name??task.team;
+export function taskTeamName(project,task,catalogById) {
+  const local=projectTeamForTask(project,task);
+  return catalogById?.get(local?.catalogTeamId)?.name??local?.name??task.team;
 }
 export function taskTeamFilterKey(task) {
   // Legacy filter keys are always lowercased and can never collide with this prefix.
@@ -410,15 +411,15 @@ const teamAlphabet=new Intl.Collator('ru',{usage:'sort',sensitivity:'base',numer
 function sortedTasks(tasks,view,project){
   const stack=taskSortStack(view.taskOrder);
   if(!stack.length)return tasks;
-  const teamFirst=stack[0].startsWith('team-'),groups=new Map();
+  const teamOnly=stack.length===1&&stack[0].startsWith('team-'),groups=new Map();
   if(stack.some(key=>key.startsWith('team-'))){
     for(const task of project.tasks){
       const key=taskTeamFilterKey(task);
-      if(!groups.has(key))groups.set(key,{name:(taskTeamName(project,task)??'').trim(),index:groups.size});
+      if(!groups.has(key))groups.set(key,{name:(taskTeamName(project,task,view.catalogById)??'').trim(),index:groups.size});
     }
   }
   const ranges=new Map();
-  if(teamFirst||stack.some(key=>key.startsWith('date-'))){
+  if(teamOnly||stack.some(key=>key.startsWith('date-'))){
     for(const task of tasks)ranges.set(task,taskRange(task));
   }
   const criteria=stack.map(entry=>entry.split('-'));
@@ -431,20 +432,104 @@ function sortedTasks(tasks,view,project){
       if(kind==='team'){
         const left=groups.get(taskTeamFilterKey(a)),right=groups.get(taskTeamFilterKey(b));
         comparison=Number(!left.name)-Number(!right.name)||sign*teamAlphabet.compare(left.name,right.name);
-        if(!comparison && teamFirst)comparison=left.index-right.index;
+        if(!comparison)comparison=left.index-right.index;
       }
       if(comparison)return comparison;
     }
-    return teamFirst?byPlanningDate(ranges.get(a).end,ranges.get(b).end,false):0;
+    return teamOnly?byPlanningDate(ranges.get(a).end,ranges.get(b).end,false):0;
   });
   return tasks;
 }
+export function cascadeChoices(r,teamKeys){
+  if(!teamKeys.length)return [];
+  const selected=new Set(teamKeys),ids=new Set(),roles=new Map();
+  for(const team of r.projectTeams||[])if(selected.has(taskTeamFilterKey({projectTeamId:team.id}))){
+    for(const p of team.positions)if(p.active)ids.add(p.slotId);
+  }
+  for(const t of r.tasks)if(selected.has(taskTeamFilterKey(t))){
+    for(const w of t.works)ids.add(w.slotId);
+  }
+  for(const slot of r.slots)if(ids.has(slot.id)){
+    const name=competenceDisplayLabels([slot]).get(slot.id).replace(/ \d+$/u,match=>slot.systemCompetence?'':match);
+    const key=textKey(name);
+    if(!roles.has(key))roles.set(key,{name,ids:[]});
+    roles.get(key).ids.push(slot.id);
+  }
+  return [...roles.values(),{name:'Без компетенции',ids:['']}];
+}
+export function cascadeDraft(r,view,teams){
+  const valid=new Set(teams.map(t=>t.key));
+  let chosen=view.teamFilters.filter(k=>valid.has(k)),empty=!!view.teamFiltersNone;
+  if(view.allTeamsSelected&&!empty)chosen=[...valid];
+  let choices=cascadeChoices(r,chosen);
+  let picked=choices.filter(c=>c.ids.some(id=>view.slotFilters.includes(id)));
+  let none=!!view.slotFiltersNone&&chosen.length>0;
+  return {
+    get choices(){return choices;},
+    checked(team,i){return team?chosen.includes(teams[i].key):(!none&&!picked.length)||picked.includes(choices[i]);},
+    value(){
+      const all=valid.size>0&&chosen.length===valid.size;
+      return {teams:all?[]:chosen,allTeamsSelected:all,slots:picked.flatMap(c=>c.ids),teamFilters:empty,slotFilters:none};
+    },
+    change(team,action,index,on){
+      if(team){
+        const prev=new Set(picked.map(c=>textKey(c.name)));
+        if(action==='toggle'){
+          const key=teams[index].key;
+          chosen=on?[...chosen,key]:chosen.filter(k=>k!==key);
+        }else chosen=action==='all'?[...valid]:[];
+        empty=!chosen.length&&action!=='all'&&action!=='reset';
+        choices=cascadeChoices(r,chosen);
+        picked=choices.filter(c=>prev.has(textKey(c.name)));
+        none=false;
+      }else{
+        if(action==='toggle'){
+          const item=choices[index];
+          if(!on&&!none&&!picked.length)picked=[...choices];
+          picked=on?[...picked,item]:picked.filter(c=>c!==item);
+        }else picked=[];
+        none=!picked.length&&action!=='all';
+        if(picked.length===choices.length)picked=[];
+      }
+    }
+  };
+}
+// Context and session-only rows participate in display, never in the saved filter.
 function visibleTasks(r,view){
   if(view.teamFiltersNone||view.slotFiltersNone)return [];
-  const teams=view.teamFilters||[],slots=view.slotFilters||[];
-  return sortedTasks(r.tasks.filter(task=>
-    (!teams.length||teams.includes(taskTeamFilterKey(task)))&&
-    (!slots.length||task.works.some(work=>slots.includes(work.slotId)))),view,r);
+  const teams=new Set(view.teamFilters),slots=new Set(view.slotFilters);
+  if(!teams.size&&!slots.size)return sortedTasks([...r.tasks],view,r);
+  const byId=new Map(r.tasks.map(t=>[t.id,t]));
+  const included=new Set(r.tasks.filter(t=>view.retained?.has(t.id)||(
+    (!teams.size||teams.has(taskTeamFilterKey(t)))&&
+    (!slots.size||(!t.works.length&&slots.has(''))||t.works.some(w=>slots.has(w.slotId)))
+  )));
+  // Set iteration visits additions once, including chains shared by several tasks.
+  for(const task of included){
+    for(const entry of [task,...task.works]){
+      const parent=byId.get(entry.afterTaskId);
+      if(parent)included.add(parent);
+    }
+  }
+  return sortedTasks(r.tasks.filter(t=>included.has(t)),view,r);
+}
+export function dependencyEdges(tasks,visible){
+  const edges=[],seen=new Set();
+  for(const task of tasks){
+    if(!visible.has(task.id))continue;
+    const precise=new Set(task.works.filter(w=>w.afterTaskId&&visible.has(w.id)).map(w=>w.afterTaskId));
+    for(const item of [task,...task.works]){
+      const from=item.afterTaskId;
+      if(!from||from===task.id||!visible.has(from))continue;
+      const to=visible.has(item.id)?item:task;
+      if(to===task&&precise.has(from))continue;
+      const key=JSON.stringify([from,to.id]);
+      if(seen.has(key))continue;
+      seen.add(key);
+      edges.push({from,to,work:to!==task});
+    }
+  }
+  return edges;
 }
 export function exportTaskOrder(project,view){
   const visible=visibleTasks(project,view),included=new Set(visible);
@@ -667,6 +752,21 @@ export function normalizeState(source) {
   }
   state.schemaVersion=VERSION;
   return validate(recalculateState(state));
+}
+export function moveTaskGroup(project,task,delta){
+  const manual=editedTaskRange(project,task,delta);
+  if(!delta||!task.works.length)return manual;
+  const scope=taskTeamScope(task);
+  const works=task.works.map(work=>{
+    if(work.scheduleMode==='working')return moveScheduledWork(project,work,delta,undefined,scope);
+    const moved=moveOptionalRange(work,delta);
+    if(!moved.start&&!moved.end)return work;
+    const durationDays=completeRange(work)?workingDays(project,work.start,work.end,work.slotId,scope):1;
+    if(!durationDays)throw Error('Невозможно определить объём работы «'+work.name+'»');
+    const actual=scheduleWork(project,{...work,scheduleMode:'working',durationDays,requestedStart:moved.start||moved.end},scope);
+    return {...work,start:moved.start?actual.start:null,end:moved.end?actual.end:null};
+  });
+  return {...manual,works};
 }
 export function moveScheduledWork(roadmap,work,delta,edge,teamKey) {
   if(work.scheduleMode!=='working'){

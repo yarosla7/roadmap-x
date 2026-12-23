@@ -166,6 +166,10 @@ test('team filter keeps stable IDs and identical labels for manual namesakes, sn
     {key:'@TEAM:one',name:'ПЛАТФОРМА · состав 1'},{key:'@TEAM:two',name:'Платформа · состав 2'},
     {key:'@TEAM:three',name:'Приложение'}
   ]);
+  project.projectTeams[1].catalogTeamId='saved';
+  const renamed=filterTeamChoices(project,new Map([['saved',{name:'Обновлённая команда'}]]));
+  assert.deepEqual(renamed.find(x=>x.key==='@TEAM:two'),{key:'@TEAM:two',name:'Обновлённая команда'});
+  assert.equal(project.projectTeams[1].name,'Платформа');
   assert.deepEqual(pruneTeamFilters(project,['@TEAM:two','','платформа','@TEAM:deleted','удалена']),
     ['@TEAM:two','','платформа']);
 });

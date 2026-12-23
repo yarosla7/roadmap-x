@@ -574,7 +574,7 @@ test('repeat creation requires a color and carries only team identity and color 
   const originalCount=a.tasks.length;
   await h.act('add-task');
   const draft=h.draft();
-  assert.throws(()=>draft.repeat(new Map([['name','Первая']])),/Выберите цвет/);
+  assert.throws(()=>draft.repeat(new Map([['name','']])),/Введите название/);
   assert.equal(h.draft(),draft);
   assert.equal(a.tasks.length,originalCount);
   draft.repeat(new Map([
@@ -777,4 +777,15 @@ test('work dependency is scoped to the saved plan and one Undo restores its date
   await h.act('undo');
   assert.deepEqual(h.state().roadmaps[0],project);
   assert.equal(h.state().roadmaps[1].name,'Другой черновик');
+});
+
+test('Automatic task color is persisted and inherited on repeat',async()=>{
+  const {h}=setup(rawLibrary('A','B'),async()=>assert.fail('unexpected write'));
+  await h.act('add-task');
+  h.draft().repeat(new Map([['name','Auto']]));
+  const r=h.state().roadmaps[0],color=r.tasks.at(-1).color;
+  assert.ok(COLORS.includes(color));
+  h.draft().apply(new Map([['name','Same']]));
+  assert.equal(r.tasks.at(-1).color,color);
+  assert.equal(parse(JSON.stringify(h.state())).roadmaps[0].tasks.at(-1).color,color);
 });

@@ -191,7 +191,7 @@ final class NativeFilterDialog: NSObject, NSWindowDelegate {
     }
     private func updateCounter(_ key: String) {
         let buttons = choices[key] ?? []
-        counters[key]?.stringValue = unrestricted[key] == true ? "Без ограничений" : "\(buttons.filter { $0.state == .on }.count) из \(buttons.count)"
+        counters[key]?.stringValue = "\(buttons.filter { $0.state == .on }.count) из \(buttons.count)"
     }
     @objc func selectAll(_ sender: NSButton) {
         guard let key = sender.identifier?.rawValue else { return }

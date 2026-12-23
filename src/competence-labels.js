@@ -126,3 +126,14 @@ export function competenceDisplayLabels(slots,{numberAll=false}={}) {
   }
   return result;
 }
+
+export function wholeWords(title,width,measure){
+  const words=title.trim().split(/\s+/u);
+  let result='';
+  for(const word of words){
+    const text=result?result+' '+word:word;
+    if(measure(text)>width)return result&&measure(result+'…')<=width?result+'…':result;
+    result=text;
+  }
+  return result;
+}

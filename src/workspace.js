@@ -9,10 +9,14 @@ export function taskSortStack(order){
   }
   return result;
 }
-export function cycleTaskSort(order,kind){
+export function cycleTaskSort(order,kind,promote=false){
   const stack=taskSortStack(order),index=stack.findIndex(key=>key.startsWith(kind+'-'));
-  if(index<0)stack.push(kind+'-asc');
-  else if(stack[index]===kind+'-asc')stack[index]=kind+'-desc';
+  const first=kind==='priority'?'desc':'asc';
+  if(promote){
+    const value=index<0?kind+'-'+first:stack.splice(index,1)[0];
+    stack.unshift(value);
+  }else if(index<0)stack.push(kind+'-'+first);
+  else if(stack[index]===kind+'-'+first)stack[index]=kind+'-'+(first==='asc'?'desc':'asc');
   else stack.splice(index,1);
   return stack;
 }
@@ -23,7 +27,7 @@ export function restoreWorkspace(raw,ids,fallback){
   const openIds=valid&&Array.isArray(source.openIds)?[...new Set(source.openIds.filter(id=>ids.includes(id)))]:ids.includes(fallback)?[fallback]:ids.slice(0,1);
   const activeId=valid?(source.activeId===null?null:openIds.includes(source.activeId)?source.activeId:openIds[0]??null):openIds[0]??null;
   const views={};
-  for(const id of ids){const v=valid?source.views?.[id]:null,sort=taskSortStack(v?.taskOrder);views[id]={...(typeof v?.showNow==='boolean'?{showNow:v.showNow}:{}),...(Number.isFinite(v?.paneWidth)&&v.paneWidth>=1&&v.paneWidth<=760?{paneWidth:Math.round(v.paneWidth)}:{}),zoom:Number.isFinite(v?.zoom)&&v.zoom>=0.5&&v.zoom<=64?v.zoom:34,scrollLeft:Number.isFinite(v?.scrollLeft)?Math.max(0,v.scrollLeft):0,scrollTop:Number.isFinite(v?.scrollTop)?Math.max(0,v.scrollTop):0,selectedQuarter:typeof v?.selectedQuarter==='string'?v.selectedQuarter:null,fit:v?.fit===true,teamFiltersNone:v?.teamFiltersNone===true,slotFiltersNone:v?.slotFiltersNone===true,teamFilters:Array.isArray(v?.teamFilters)?[...new Set(v.teamFilters.filter(x=>typeof x==='string'))]:[],slotFilters:Array.isArray(v?.slotFilters)?[...new Set(v.slotFilters.filter(x=>typeof x==='string'))]:[],...(sort.length?{taskOrder:sort}:{}),...(['date-asc','date-desc'].includes(v?.workOrder)?{workOrder:v.workOrder}:{}),collapsed:Array.isArray(v?.collapsed)?[...new Set(v.collapsed.filter(x=>typeof x==='string'))]:[]};}
+  for(const id of ids){const v=valid?source.views?.[id]:null,sort=taskSortStack(v?.taskOrder);views[id]={...(Number.isFinite(v?.rowHeightDelta)&&v.rowHeightDelta>=-7&&v.rowHeightDelta<=16?{rowHeightDelta:v.rowHeightDelta}:{}),...(typeof v?.showNow==='boolean'?{showNow:v.showNow}:{}),...(Number.isFinite(v?.paneWidth)&&v.paneWidth>=1&&v.paneWidth<=760?{paneWidth:Math.round(v.paneWidth)}:{}),zoom:Number.isFinite(v?.zoom)&&v.zoom>=0.5&&v.zoom<=64?v.zoom:34,scrollLeft:Number.isFinite(v?.scrollLeft)?Math.max(0,v.scrollLeft):0,scrollTop:Number.isFinite(v?.scrollTop)?Math.max(0,v.scrollTop):0,selectedQuarter:typeof v?.selectedQuarter==='string'?v.selectedQuarter:null,fit:v?.fit===true,...(v?.allTeamsSelected===true?{allTeamsSelected:true}:{}),teamFiltersNone:v?.teamFiltersNone===true,slotFiltersNone:v?.slotFiltersNone===true,teamFilters:Array.isArray(v?.teamFilters)?[...new Set(v.teamFilters.filter(x=>typeof x==='string'))]:[],slotFilters:Array.isArray(v?.slotFilters)?[...new Set(v.slotFilters.filter(x=>typeof x==='string'))]:[],...(sort.length?{taskOrder:sort}:{}),...(['date-asc','date-desc'].includes(v?.workOrder)?{workOrder:v.workOrder}:{}),collapsed:Array.isArray(v?.collapsed)?[...new Set(v.collapsed.filter(x=>typeof x==='string'))]:[]};}
   return {version:1,openIds,activeId,views,recentIds:valid&&Array.isArray(source.recentIds)?[...new Set(source.recentIds.filter(id=>ids.includes(id)))].slice(0,8):openIds.slice(),libraryFolder:typeof source?.libraryFolder==='string'?source.libraryFolder:null};
 }
 export function openWorkspaceProject(workspace,id,ids){

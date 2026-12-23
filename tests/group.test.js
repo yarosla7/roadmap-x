@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newRoadmap,createWorkingWork,moveTaskGroup,taskRange,taskTeamScope,workingDays,parse,uid,editedTaskRange} from '../src/model.js';
+import {wholeWords} from '../src/competence-labels.js';
+import {restoreWorkspace} from '../src/workspace.js';
+test('Группа через 20–24 февраля и отпуск БА, разные слоты, повторное открытие и обратное движение',()=>{
+ const r=newRoadmap('2027','2027-02-01'), t={id:uid(),name:'Тест',team:'А',start:null,end:null,color:'#adbeef',works:[]};
+ r.tasks.push(t);
+ const [ba,sa]=r.slots;ba.unavailable=[{start:'2027-02-24',end:'2027-02-26'}];
+ const calendar=JSON.stringify([r.calendar,r.slots]);
+ t.works=[ba,sa].map(s=>createWorkingWork(r,{name:s.name,slotId:s.id,requestedStart:'2027-02-12',durationDays:3},taskTeamScope(t)));
+ t.release='2027-02-21';
+ const before=structuredClone(t),out=moveTaskGroup(r,t,7);
+ assert.deepEqual(t,before);
+ assert.deepEqual(out.works.map(w=>[w.start,w.end]),[['2027-02-19','2027-03-01'],['2027-02-19','2027-02-24']]);
+ for(const w of out.works)assert.equal(workingDays(r,w.start,w.end,w.slotId,taskTeamScope(t)),3);
+ assert.equal(taskRange(out).end,'2027-03-01');
+ const snapshot=structuredClone(r);
+ Object.assign(t,out);
+ const reopened=parse(JSON.stringify({schemaVersion:9,roadmaps:[r],activeId:r.id})).roadmaps[0];
+ assert.deepEqual(reopened.tasks[0],t);
+ assert.equal(reopened.tasks[0].release,'2027-02-21');
+ assert.deepEqual(moveTaskGroup(r,t,-7).works,before.works);
+ assert.equal(JSON.stringify([r.calendar,r.slots]),calendar);
+ assert.deepEqual(snapshot.tasks[0],before);
+ assert.equal(editedTaskRange(r,t,1,'end').works,undefined);
+ t.works[1].durationDays=5000;const bad=structuredClone(t);
+ assert.throws(()=>moveTaskGroup(r,t,4));assert.deepEqual(t,bad);
+});
+test('Подписи и высота строк',()=>{
+ for(const [w,expected] of [[3,''],[4,'План'],[5,'План…'],[9,'План…'],[10,'План работ']])assert.equal(wholeWords('План работ',w,s=>s.length),expected);
+ const v=restoreWorkspace({version:1,views:{a:{rowHeightDelta:-7,zoom:25}}},['a']).views.a;
+ assert.equal(v.zoom,25);assert.equal(v.rowHeightDelta,-7);
+});

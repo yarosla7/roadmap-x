@@ -1,6 +1,6 @@
 {
   "name": "rm-x",
-  "version": "0.10.109",
+  "version": "0.10.116",
   "private": true,
   "type": "module",
   "scripts": {
@@ -47,5 +47,5 @@
     },
     "artifactName": "RM-X-${version}-Windows-${arch}-Setup.${ext}"
   },
-  "rmxBuild": "209"
+  "rmxBuild": "216"
 }

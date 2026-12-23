@@ -9,7 +9,43 @@ let storageKey = "rmx.roadmaps.v9"
 
 enum TabCloseChoice: String { case cancel, save, discard }
 
-final class TransparentWebView: WKWebView { override var isOpaque: Bool { false } }
+final class TransparentWebView: WKWebView {
+    override var isOpaque: Bool { false }
+    private var pinchMonitor: Any?
+    private var axis: Bool?
+    private var vertical = false
+    private var sampledAt: TimeInterval = 0
+
+    func observePinchAxis() {
+        allowedTouchTypes.insert(.indirect)
+        pinchMonitor = NSEvent.addLocalMonitorForEvents(matching: [.gesture, .magnify]) { [weak self] event in
+            guard let self, let window = self.window, event.window === window else { return event }
+            if event.type == .gesture {
+                let fingers = Array(event.touches(matching: .touching, in: nil).filter { !$0.isResting })
+                if fingers.count == 2 {
+                    let a = fingers[0].normalizedPosition, b = fingers[1].normalizedPosition
+                    let size = fingers[0].deviceSize
+                    self.vertical = abs(a.y-b.y)*size.height > abs(a.x-b.x)*size.width*1.12
+                    self.sampledAt = event.timestamp
+                } else { self.sampledAt = 0 }
+                return event
+            }
+            let point = self.convert(event.locationInWindow, from: nil)
+            if event.phase.contains(.began) || self.axis == nil {
+                self.axis = self.bounds.contains(point) && self.vertical && event.timestamp-self.sampledAt < 0.25
+            }
+            let verticalPinch = self.axis == true
+            let end = event.phase.contains(.ended) || event.phase.contains(.cancelled)
+            if end { self.axis = nil }
+            guard verticalPinch else { return event }
+            let y = self.isFlipped ? point.y : self.bounds.height-point.y
+            let delta = Double(event.magnification)
+            guard delta.isFinite else { return event }
+            self.evaluateJavaScript("window.dispatchEvent(new CustomEvent('rmx-row-pinch',{detail:{x:\(point.x),y:\(y),delta:\(delta),end:\(end)}}))", completionHandler:nil)
+            return nil
+        }
+    }
+}
 
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply, WKDownloadDelegate, NSMenuItemValidation {
@@ -137,7 +173,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         })();
         """
         configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        webView = TransparentWebView(frame: .zero, configuration: configuration)
+        let plannerView = TransparentWebView(frame: .zero, configuration: configuration)
+        plannerView.observePinchAxis()
+        webView = plannerView
         webView.underPageBackgroundColor = .clear
         webView.navigationDelegate = self
         webView.uiDelegate = self

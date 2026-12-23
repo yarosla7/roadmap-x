@@ -1,12 +1,12 @@
 import {setupUpdates} from './updates.js';
-import {firstResourceConflict,classifyDate,calendarInfo,previewCalendarChange,createWorkingWork,BAR_PALETTE,hasDate,completeRange,optionalRange,displayRange,applicableUnavailable,ensureDesignSlots,teamChoices,rememberTeam,taskTeamScope,taskTeamName,taskTeamFilterKey,textKey,cleanText,slotLabels,exportTaskOrder,filteredRows,moveTaskInManualOrder,VERSION,STORAGE_KEY,LEGACY_STORAGE_KEY,COLORS,uid,day,date,add,distance,range,moveRange,scheduleWork,recalculateState,moveScheduledWork,chartWindow,sprintAt,taskRange,resizeTaskRange,editedEndRange,editedWorkRange,calendarWorkday,editedTaskRange,createCalendarDraft,applyCalendarDraft,horizonEnd,isAvailable,workingDays,newRoadmap,removeRoadmap,emptyLibrary,validate,parse,save,load,archiveWorkAssignments,archivePlanTask,restorePlanTask,predecessorChoices,recalculateRoadmap} from './model.js';
+import {dependencyEdges,moveTaskGroup,cascadeDraft,firstResourceConflict,classifyDate,calendarInfo,previewCalendarChange,createWorkingWork,BAR_PALETTE,hasDate,completeRange,optionalRange,displayRange,applicableUnavailable,ensureDesignSlots,teamChoices,rememberTeam,taskTeamScope,taskTeamName,taskTeamFilterKey,textKey,cleanText,slotLabels,exportTaskOrder,filteredRows,moveTaskInManualOrder,VERSION,STORAGE_KEY,LEGACY_STORAGE_KEY,COLORS,uid,day,date,add,distance,range,moveRange,scheduleWork,recalculateState,moveScheduledWork,chartWindow,sprintAt,taskRange,resizeTaskRange,editedEndRange,editedWorkRange,calendarWorkday,editedTaskRange,createCalendarDraft,applyCalendarDraft,horizonEnd,isAvailable,workingDays,newRoadmap,removeRoadmap,emptyLibrary,validate,parse,save,load,archiveWorkAssignments,archivePlanTask,restorePlanTask,predecessorChoices,recalculateRoadmap} from './model.js';
 import {taskSortStack,cycleTaskSort,WORKSPACE_KEY,restoreWorkspace,openWorkspaceProject,closeWorkspaceProject,reconcileWorkspace,rememberProjectWorkspace,restoreProjectWorkspace} from './workspace.js';
 import {buildRoadmapXlsx} from './excel-export.js';
 import {federalBase,legacyBase} from './federal-calendar.js';
 import {normalizeZoom,anchoredTimelineScroll,timelineDetail,createViewMotion} from './motion.js';
 import {projectHasUnsavedChanges,libraryHasUnsavedChanges,scopedSaveSnapshot,projectHasDraftChanges,discardProjectDraft,createTabCloseCoordinator} from './project-actions.js';
 import {TEAM_ACCENTS,teamCatalogRoles,TEAM_POSITION_LIMIT,editCatalogTeam,selectProjectTeam,projectTeamForTask,previewProjectTeamComposition,teamWorkSlots,setTaskPlanningProcesses,appendImportedLibrary,copyRoadmap} from './teams.js';
-import {competenceDisplayLabels,competenceWorkFill} from './competence-labels.js';
+import {wholeWords,competenceDisplayLabels,competenceWorkFill} from './competence-labels.js';
 import {periodQuarters,annualSprint,localDayPosition,sprintSegments,coveredQuarters,automaticSprintStart} from './timeline-nav.js';
 const $=s=>document.querySelector(s);
 const native=window.rmxNative;
@@ -39,12 +39,13 @@ function paintNow(){
   if(quarters)updateQuarterLabels(quarters,scroller);
   if(links&&scroller){
     const viewport=timelineViewport(scroller);
+    links.updateBadges?.(scroller.scrollLeft,viewport);
     links.style.clipPath='inset(0 '+Math.max(0,links.clientWidth-scroller.scrollLeft-viewport)+'px 0 '+Math.max(0,scroller.scrollLeft)+'px)';
   }
   const marker=$('.now-marker');if(!marker||!viewWindow)return;
   const canvas=$('.time-content'),board=$('.board-scroll');if(canvas&&board)canvas.style.minHeight=board.clientHeight+'px';
   const now=localDayPosition(new Date());marker.hidden=!(workspace.views[workspace.activeId]?.showNow??timelinePreferences.showNow)||now.date<viewWindow.start||now.date>viewWindow.end;
-  const x=(distance(viewWindow.start,now.date)+now.fraction)*zoom;
+  const x=(distance(viewWindow.start,now.date)+now.fraction)*(Number(canvas?.dataset.liveZoom)||zoom);
   marker.hidden=marker.hidden||!board||x<board.scrollLeft||x>board.scrollLeft+timelineViewport(board);
   marker.style.left=x+'px';
   const label=$('.now-label');
@@ -114,11 +115,11 @@ const projectIds=()=>state.roadmaps.map(r=>r.id);
 let workspace=restoreWorkspace(savedWorkspace,projectIds(),state.activeId),renderedProjectId=null;
 let roadmap=()=>state.roadmaps.find(r=>r.id===(workspace.activeId??state.activeId));
 function captureView(){const board=$('.board-scroll');if(board&&renderedProjectId)workspace.views[renderedProjectId]={...workspace.views[renderedProjectId],zoom,scrollLeft:board.scrollLeft,scrollTop:board.scrollTop,collapsed:[...collapsed],fit:workspace.views[renderedProjectId]?.fit??false};}
-let nativeFilterPending=false;
+const retainedRows=new Map();
 let exportExcelInFlight=false;
-function busy(){return tabClosePending||nativeFilterPending||!!$('#editor').open||!!cancelActiveDrag;}
+function busy(){return tabClosePending||!!$('#editor').open||!!cancelActiveDrag;}
 function syncWorkspace(){
-  if(nativeFilterPending||loadError)return;
+  if(loadError)return;
   captureView();
   const ids=new Set(projectIds());
   const persistWorkspace=!workspaceSaveDeferred&&savedLibrary.roadmaps.every(project=>ids.has(project.id));
@@ -231,11 +232,11 @@ function teamLibrary(){
     <div class="project-list">${teams.map(team=>{
       const labels=competenceDisplayLabels(team.positions,{numberAll:true});
       const active=team.positions.filter(position=>position.active);
-      return `<div class="project-list-row"><button data-edit-team="${esc(team.id)}"><strong>${esc(team.name)}</strong>
+      return `<div class="project-list-row"><button data-edit-team="${esc(team.id)}" title="${esc(team.name)}"><strong>${esc(team.name)}</strong>
         <span>${active.length?esc(active.map(position=>labels.get(position.id)).join(', ')):'Состав пока пуст'}</span></button></div>`;
     }).join('')||`<div class="empty-list"${loadError?' role="alert"':''}>${loadError?loadErrorMessage:'Команд пока нет'}</div>`}</div></section></main>`;
 }
-function projectLibrary(){const folders=state.folders||[],selected=workspace.libraryFolder,query=libraryQuery.toLocaleLowerCase('ru');return `<main class="project-library">${librarySidebar(folders)}<section><div class="library-heading">${updateSlot()}<h1>${esc(folders.find(f=>f.id===selected)?.name||'Все проекты')}</h1><input id="project-search" type="search" placeholder="Найти проект" aria-label="Найти проект" value="${esc(libraryQuery)}"><span class="spacer"></span>${undoStack.length?'<button data-action="undo">Отменить</button>':''}<button class="primary" data-action="new-roadmap">Новый проект</button></div><div class="project-list">${state.roadmaps.filter(r=>(!selected||r.folderId===selected)&&r.name.toLocaleLowerCase('ru').includes(query)).map(r=>`<div class="project-list-row"><button data-project="${r.id}"><strong>${esc(r.name)}</strong><span>${r.tasks.length} задач · ${r.tasks.reduce((n,t)=>n+t.works.length,0)} работ</span></button><label class="folder-select"><span class="sr-only">Папка проекта ${esc(r.name)}</span><select data-move-project="${r.id}" aria-label="Папка проекта ${esc(r.name)}"><option value="">Без папки</option>${folders.map(f=>`<option value="${f.id}" ${r.folderId===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label><button type="button" class="duplicate-project" data-duplicate-project="${esc(r.id)}" ${savedLibrary.roadmaps.some(project=>project.id===r.id)?'':'disabled title="Сначала сохраните проект"'} aria-label="Дублировать проект «${esc(r.name)}»">Дублировать…</button><button class="delete-project" data-delete-project="${esc(r.id)}" aria-label="Удалить проект «${esc(r.name)}»">Удалить проект…</button></div>`).join('')||`<div class="empty-list"${loadError?' role="alert"':''}>${loadError?loadErrorMessage:state.roadmaps.length?'Проекты не найдены':'Проектов пока нет'}</div>`}</div></section></main>`;}
+function projectLibrary(){const folders=state.folders||[],selected=workspace.libraryFolder,query=libraryQuery.toLocaleLowerCase('ru');return `<main class="project-library">${librarySidebar(folders)}<section><div class="library-heading">${updateSlot()}<h1>${esc(folders.find(f=>f.id===selected)?.name||'Все проекты')}</h1><input id="project-search" type="search" placeholder="Найти проект" aria-label="Найти проект" value="${esc(libraryQuery)}"><span class="spacer"></span>${undoStack.length?'<button data-action="undo">Отменить</button>':''}<button class="primary" data-action="new-roadmap">Новый проект</button></div><div class="project-list">${state.roadmaps.filter(r=>(!selected||r.folderId===selected)&&r.name.toLocaleLowerCase('ru').includes(query)).map(r=>`<div class="project-list-row"><button data-project="${r.id}" title="${esc(r.name)}"><strong>${esc(r.name)}</strong><span>${r.tasks.length} задач · ${r.tasks.reduce((n,t)=>n+t.works.length,0)} работ</span></button><label class="folder-select"><span class="sr-only">Папка проекта ${esc(r.name)}</span><select data-move-project="${r.id}" aria-label="Папка проекта ${esc(r.name)}"><option value="">Без папки</option>${folders.map(f=>`<option value="${f.id}" ${r.folderId===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label><button type="button" class="duplicate-project" data-duplicate-project="${esc(r.id)}" ${savedLibrary.roadmaps.some(project=>project.id===r.id)?'title="Дублировать проект"':'disabled title="Сначала сохраните проект"'} aria-label="Дублировать проект «${esc(r.name)}»"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 2"/></svg></button><button class="delete-project" data-delete-project="${esc(r.id)}" aria-label="Удалить проект «${esc(r.name)}»" title="Удалить проект"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5 6l1 12a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3l1-12M10 10v7m4-7v7"/></svg></button></div>`).join('')||`<div class="empty-list"${loadError?' role="alert"':''}>${loadError?loadErrorMessage:state.roadmaps.length?'Проекты не найдены':'Проектов пока нет'}</div>`}</div></section></main>`;}
 let libraryQuery='';
 function preferencesForm(existing=null){
   const bounds=existing?planBounds(existing):null;
@@ -403,55 +404,258 @@ function tweenZoom(before,board){
     {transform:`translateX(${dx}px) scaleX(${scale})`},{transform:'translateX(0px) scaleX(1)'}
   ],190);
 }
+let labelObserver;
+function observeBarLabels(board){
+  labelObserver?.disconnect();
+  const context=document.createElement('canvas').getContext('2d');
+  const names=new WeakMap();
+  labelObserver=new ResizeObserver(entries=>{
+    const writes=[];
+    for(const entry of entries){
+      const label=entry.target,text=label.lastElementChild;
+      if(!text||!label.isConnected)continue;
+      const mark=label.querySelector('.task-completed-mark');
+      const width=entry.contentRect.width-(mark?mark.offsetWidth+parseFloat(getComputedStyle(mark).marginRight||0):0)-1;
+      const style=getComputedStyle(text);
+      context.font=style.font||style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+      const value=wholeWords(names.get(label),width,s=>context.measureText(s).width);
+      if(text.textContent!==value)writes.push([text,value]);
+    }
+    for(const [text,value] of writes)text.textContent=value;
+  });
+  for(const label of board.querySelectorAll('.task-bar .bar-label')){
+    names.set(label,label.lastElementChild.textContent);
+    labelObserver.observe(label);
+  }
+}
+function bindRelease(marker,project,board){
+  let suppress=false;
+  marker.addEventListener('click',event=>{
+    if(suppress&&event.detail){event.preventDefault();event.stopImmediatePropagation();}
+    suppress=false;
+  },true);
+  marker.onpointerdown=event=>{
+    if(event.button!==0||!event.isPrimary||busy())return;
+    suppress=false;
+    const task=project.tasks.find(t=>t.id===marker.dataset.task);
+    const original=task.release,id=event.pointerId,x=event.clientX+board.scrollLeft;
+    const tooltip=marker.title;
+    let date=original;
+    function move(e){
+      if(e.pointerId!==id)return;
+      const dx=e.clientX+board.scrollLeft-x;
+      if(!suppress&&Math.abs(dx)<3)return;
+      suppress=true;
+      try{
+        date=add(original,Math.round(dx/zoom));day(date);
+        marker.style.left=(distance(viewWindow.start,date)+.5)*zoom+'px';
+        marker.title='Релиз '+periodDate(date);
+        marker.dataset.preview=periodDate(date);
+      }catch{cancel();}
+    }
+    function cleanup(){
+      marker.onpointermove=marker.onpointerup=marker.onpointercancel=marker.onlostpointercapture=null;
+      window.removeEventListener('blur',cancel);
+      if(marker.hasPointerCapture(id))marker.releasePointerCapture(id);
+      cancelActiveDrag=null;delete marker.dataset.preview;
+    }
+    function cancel(){
+      suppress=true;cleanup();
+      marker.style.left=(distance(viewWindow.start,original)+.5)*zoom+'px';marker.title=tooltip;
+    }
+    marker.setPointerCapture(id);
+    marker.onpointermove=move;
+    marker.onpointerup=e=>{
+      if(e.pointerId!==id)return;
+      move(e);if(cancelActiveDrag!==cancel)return;
+      cleanup();
+      if(date!==original)mutate(()=>{task.release=date;},null,project);
+    };
+    marker.onpointercancel=marker.onlostpointercapture=cancel;
+    cancelActiveDrag=cancel;window.addEventListener('blur',cancel);
+  };
+}
+let rowGesture=null;
+window.addEventListener('rmx-row-pinch',({detail})=>{
+  const board=$('.board-scroll');
+  if(!board?.onRowPinch||busy()){rowGesture=null;return;}
+  if(rowGesture?.board!==board)rowGesture=null;
+  if(!rowGesture){
+    if(!board.contains(document.elementFromPoint(detail.x,detail.y)))return;
+    rowGesture={board,scale:1};
+  }
+  rowGesture.scale*=Math.max(.1,1+detail.delta);
+  board.onRowPinch(rowGesture.scale,detail.end);
+  if(detail.end)rowGesture=null;
+});
+function bindRowHeight(board,view,project){
+  const panel=$('.density-control'),reset=panel.querySelector('[data-density="0"]');
+  let current=view.rowHeightDelta||0,target=current,frame=0;
+  function paint(value){
+    board.style.setProperty('--row-delta',value+'px');
+    panel.querySelector('[data-density="-1"]').disabled=target<=-7;
+    panel.querySelector('[data-density="1"]').disabled=target>=16;
+    reset.title='Высота строк '+Math.round(49+value)+' px · сбросить';
+  }
+  paint(current);
+  function adjust(next,live=false){
+    const limited=Math.min(16,Math.max(-7,next));
+    if(limited===target)return;
+    target=limited;
+    cancelAnimationFrame(frame);
+    const list=board.querySelector('.list-rows'),center=board.getBoundingClientRect().top+(board.clientHeight+board.querySelector('.task-head').offsetHeight)/2;
+    const rect=list.getBoundingClientRect();
+    const row=document.elementFromPoint(rect.left+32,center)?.closest('.list-row');
+    const y=row?.getBoundingClientRect().top;
+    const initial=current,start=performance.now();
+    const duration=live||document.hidden||motionPreference.matches||document.documentElement.classList.contains('reduce-motion')?0:140;
+    function tick(now){
+      if(!board.isConnected)return;
+      const p=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
+      current=target+(initial-target)*(1-p)**3;
+      paint(current);
+      if(row&&board.contains(row))board.scrollTop+=row.getBoundingClientRect().top-y;
+      paintDependencies(project);paintNow();
+      if(p<1)frame=requestAnimationFrame(tick);
+      else if(!live)syncWorkspace();
+    }
+    // captureView replaces the view after each scroll. Write through to the current tab.
+    workspace.views[project.id].rowHeightDelta=target;workspaceSaveDeferred=false;
+    if(duration)frame=requestAnimationFrame(tick);else tick(start);
+  }
+  let pinchStart=null,pending=0;
+  board.onRowPinch=(factor,end)=>{
+    if(!board.isConnected||busy())return;
+    if(pinchStart===null)pinchStart=target;
+    const value=pinchStart+32*Math.log(Math.max(.1,factor));
+    cancelAnimationFrame(pending);
+    if(end){adjust(value,true);pinchStart=null;syncWorkspace();}
+    else pending=requestAnimationFrame(()=>adjust(value,true));
+  };
+  let scale=null;
+  board.addEventListener('gesturestart',event=>{
+    if(!event.target.closest('.task-pane')||busy())return;
+    event.preventDefault();scale=event.scale||1;
+  },{passive:false});
+  board.addEventListener('gesturechange',event=>{
+    if(!scale)return;
+    event.preventDefault();board.onRowPinch((event.scale||1)/scale,false);
+  },{passive:false});
+  board.addEventListener('gestureend',event=>{
+    if(!scale)return;
+    event.preventDefault();board.onRowPinch((event.scale||1)/scale,true);scale=null;
+  },{passive:false});
+  panel.onclick=e=>{
+    const button=e.target.closest('[data-density]');
+    if(!button||busy())return;
+    const step=Number(button.dataset.density);
+    adjust(step?target+step*4:0);
+  };
+  board.addEventListener('wheel',e=>{
+    if(!e.altKey||e.ctrlKey||e.shiftKey||e.metaKey||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY)||busy())return;
+    e.preventDefault();
+    adjust(target-Math.sign(e.deltaY)*Math.min(5,Math.abs(e.deltaY)*(e.deltaMode?2:.12)));
+  },{passive:false});
+}
 function bindTimelineWheel(board){
-  let gesture=null, timer=0, frame=0;
+  let gesture=null,timer=0,frame=0,fallback=0;
+  function begin(){
+    const before=zoomGeometry(board),canvas=before.canvas;
+    motion.stop('timeline-geometry');
+    const width=parseFloat(canvas.style.width),fields=[];
+    // Only the visible rows need live pixel geometry. Keep text and handles at 1:1.
+    const top=board.scrollTop-80,bottom=top+board.clientHeight+160;
+    const collect=root=>{
+      for(const node of root.querySelectorAll('[style]')){
+        const style=node.style;
+        for(const key of ['left','width','--work-left','--work-right','--absence-left']){
+          const v=style.getPropertyValue(key);
+          if(v.endsWith('px'))fields.push([style,key,parseFloat(v)]);
+        }
+      }
+    };
+    collect(canvas.querySelector('.time-head'));
+    for(const node of canvas.children)if(node.classList.contains('quarter-divider'))fields.push([node.style,'left',parseFloat(node.style.left)]);
+    for(const row of canvas.querySelectorAll('.chart-row')){
+      if(row.offsetTop>bottom)break;
+      if(row.offsetTop+row.offsetHeight<top)continue;
+      collect(row);
+      for(const key of ['--work-left','--work-right'])if(row.style.getPropertyValue(key))fields.push([row.style,key,parseFloat(row.style.getPropertyValue(key))]);
+    }
+    const layer=canvas.querySelector('.dependency-layer');
+    if(layer){
+      layer.setAttribute('viewBox',`0 0 ${width} ${layer.clientHeight}`);
+      layer.setAttribute('preserveAspectRatio','none');
+    }
+    gesture={canvas,width,fields,scale:before.dayWidth,left:before.origin-before.x};
+    clearQuarterMode();workspace.views[workspace.activeId].fit=false;workspaceSaveDeferred=false;
+  }
   function paint(){
-    frame=0;
+    clearTimeout(fallback);cancelAnimationFrame(frame);frame=0;
     if(!gesture||!board.isConnected)return;
-    const {canvas,scale,left}=gesture;
-    canvas.style.transform=`translateX(${board.scrollLeft-left}px) scaleX(${scale/zoom})`;
+    const {canvas,width,scale,left,fields}=gesture,ratio=scale/zoom;
+    canvas.dataset.liveZoom=scale;
+    canvas.style.width=width*ratio+'px';
+    canvas.style.setProperty('--day',scale+'px');
+    for(const [style,key,value] of fields)style.setProperty(key,value*ratio+'px');
+    board.scrollLeft=left;
     $('#zoom-label').textContent=Math.round(scale/34*100)+'%';
+    $('#zoom').value=zoomPosition(scale);
+    paintNow();
   }
   function finish(){
-    clearTimeout(timer);cancelAnimationFrame(frame);frame=0;
+    clearTimeout(timer);clearTimeout(fallback);cancelAnimationFrame(frame);frame=0;
     if(!gesture||!board.isConnected)return;
-    const {canvas,scale,left,anchor}=gesture;
+    const {scale,left,anchor}=gesture;
     gesture=null;
-    canvas.style.removeProperty('transform');
-    const next=normalizeZoom(scale);
-    if(next!==zoom){
-      zoom=next;
-      render();
-    }
-    const current=$('.board-scroll');
-    current.scrollLeft=(left+anchor)*next/scale-anchor;
-    $('#zoom-label').textContent=Math.round(zoom/34*100)+'%';
+    zoom=normalizeZoom(scale);
+    render();
+    $('.board-scroll').scrollLeft=(left+anchor)*zoom/scale-anchor;
     paintNow();syncWorkspace();
+  }
+  function update(event,factor){
+    if(!gesture)begin();
+    const width=timelineViewport(board),scale=Math.max(.5,Math.min(64,gesture.scale*factor));
+    const anchor=event.clientX-board.querySelector('.task-pane').getBoundingClientRect().right;
+    gesture.left=anchoredTimelineScroll({left:gesture.left,oldZoom:gesture.scale,newZoom:scale,viewport:width,
+      anchor,maxScroll:Math.max(0,gesture.width*scale/zoom-width)});
+    gesture.anchor=Math.max(0,Math.min(width,anchor));
+    gesture.scale=scale;
+    if(!frame){
+      frame=requestAnimationFrame(paint);
+      // WebKit can pause frame delivery while tracking a native gesture.
+      fallback=setTimeout(paint,32);
+    }
+    clearTimeout(timer);timer=setTimeout(finish,gesture.pinch?1500:160);
   }
   board.addEventListener('wheel',event=>{
     if(!event.ctrlKey||!event.target.closest('.timeline')){
-      if(gesture)finish();
+      if(gesture&&!gesture.pinch)finish();
       if(event.deltaX||event.shiftKey)clearQuarterMode();
-      return; // Native scrolling retains fractional, diagonal and momentum deltas.
+      return;
     }
     if(!event.deltaY||busy())return;
     event.preventDefault();
-    const width=timelineViewport(board);
-    if(!gesture){
-      const before=zoomGeometry(board);
-      motion.stop('timeline-geometry');
-      gesture={canvas:before.canvas,scale:before.dayWidth,left:before.origin-before.x};
-      clearQuarterMode();workspace.views[workspace.activeId].fit=false;workspaceSaveDeferred=false;
-    }
+    if(gesture?.pinch)return;
     const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?board.clientHeight:1);
-    const scale=Math.max(.5,Math.min(64,gesture.scale*Math.exp(-Math.max(-180,Math.min(180,delta))*.012)));
-    const anchor=event.clientX-board.querySelector('.task-pane').getBoundingClientRect().right;
-    gesture.left=anchoredTimelineScroll({left:gesture.left,oldZoom:gesture.scale,newZoom:scale,viewport:width,
-      anchor,maxScroll:Math.max(0,parseFloat(gesture.canvas.style.width)*scale/zoom-width)});
-    gesture.anchor=Math.max(0,Math.min(width,anchor));
-    gesture.scale=scale;
-    if(!frame)frame=requestAnimationFrame(paint);
-    clearTimeout(timer);timer=setTimeout(finish,100);
+    update(event,Math.exp(-Math.max(-180,Math.min(180,delta))*.012));
+  },{passive:false});
+  // WebKit reports cumulative pinch scale, unlike Ctrl+wheel deltas.
+  board.addEventListener('gesturestart',event=>{
+    if(busy()||!event.target.closest('.timeline'))return;
+    event.preventDefault();
+    if(!gesture)begin();
+    gesture.pinch=event.scale||1;
+    update(event,1);
+  },{passive:false});
+  board.addEventListener('gesturechange',event=>{
+    if(!gesture?.pinch||!(event.scale>0))return;
+    event.preventDefault();
+    const factor=event.scale/gesture.pinch;
+    gesture.pinch=event.scale;update(event,factor);
+  },{passive:false});
+  board.addEventListener('gestureend',event=>{
+    if(gesture?.pinch){event.preventDefault();finish();}
   },{passive:false});
 }
 function bindZoomSlider(){
@@ -599,7 +803,9 @@ function confirmDeleteProject(id){
   $('#editor button[type="submit"]').textContent='Удалить проект';
 }
 function conflict(r,w,teamKey){if(!completeRange(w))return false;return applicableUnavailable(r,w.slotId,teamKey).some(u=>u.start<=w.end&&w.start<=u.end);}
-function rowData(){const view=workspace.views[workspace.activeId];return filteredRows(roadmap(),{...view,collapsed:[...collapsed]});}
+function teamIndex(){return new Map((state.teams??[]).map(team=>[team.id,team]));}
+function displayView(id){return {...workspace.views[id],retained:retainedRows.get(id),catalogById:teamIndex()};}
+function rowData(){return filteredRows(roadmap(),{...displayView(workspace.activeId),collapsed:[...collapsed]});}
 function stats(){const r=roadmap();return `${r.tasks.length} задач · ${r.tasks.reduce((n,t)=>n+t.works.length,0)} работ`;}
 function render(){
   queueMicrotask(()=>appUpdates?.paint());motion.stop();captureView();reconcileWorkspace(workspace,projectIds());if(!(state.folders||[]).some(f=>f.id===workspace.libraryFolder))workspace.libraryFolder=null;
@@ -623,13 +829,13 @@ const emptyList=r.tasks.length===0
     : '';
 const priorBoard=$('.board-scroll');
 const detail=timelineDetail(zoom,priorBoard?timelineViewport(priorBoard):Math.max(320,window.innerWidth-450));
-$('#app').innerHTML=header()+`<main class="planner"><div class="toolbar">${updateSlot()}<button data-action="undo" ${undoStack.length?'':'disabled'} title="Отменить последнее изменение" aria-label="Отменить последнее изменение"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m8 7-4 4 4 4M4 11h10a6 6 0 0 1 6 6"/></svg></button><button data-action="zoom-out" title="Уменьшить масштаб" aria-label="Уменьшить масштаб">−</button><label class="zoom"><span class="sr-only">Масштаб</span><input id="zoom" type="range" min="0" max="100" step="1" value="${zoomPosition(zoom)}" aria-label="Масштаб"><output id="zoom-label">${Math.round(zoom/34*100)}%</output></label><button data-action="zoom-in" title="Увеличить масштаб" aria-label="Увеличить масштаб">＋</button><button data-action="fit">Уместить план</button>${quarterControls(navigationQuarters,view)}<span class="spacer"></span>${native?'<button data-action="export-excel">Скачать Excel</button>':''}<button data-action="calendar" class="unavailability-action icon-action" title="Все недоступности" aria-label="Все недоступности"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-8 4 4m0-4-4 4"/></svg></button><button data-action="save" class="icon-action project-save" title="Сохранить проект" aria-label="Сохранить проект" aria-description="${projectChanged(r.id)?'Есть несохранённые изменения':'Проект сохранён'}" data-dirty="${projectChanged(r.id)}" ${!projectChanged(r.id)||loadError?'disabled':''}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2Z M7 3v6h9V3 M7 21v-8h10v8"/></svg>${projectChanged(r.id)?'<i class="project-dirty-dot" aria-hidden="true"></i>':''}</button><button data-action="settings" class="icon-action" title="Настройки роадмапа" aria-label="Настройки роадмапа"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.391 8.939L19.825 10.337L21.781 9.921L21.781 14.079L19.825 13.663L19.391 15.061L18.709 16.357L20.387 17.446L17.446 20.387L16.357 18.709L15.061 19.391L13.663 19.825L14.079 21.781L9.921 21.781L10.337 19.825L8.939 19.391L7.643 18.709L6.554 20.387L3.613 17.446L5.291 16.357L4.609 15.061L4.175 13.663L2.219 14.079L2.219 9.921L4.175 10.337L4.609 8.939L5.291 7.643L3.613 6.554L6.554 3.613L7.643 5.291L8.939 4.609L10.337 4.175L9.921 2.219L14.079 2.219L13.663 4.175L15.061 4.609L16.357 5.291L17.446 3.613L20.387 6.554L18.709 7.643L19.391 8.939Z"/></svg></button></div>
-<div class="board-scroll" tabindex="0" role="region" aria-label="Прокрутка плана"><div class="board"><div class="task-pane"><div class="task-head"><div class="task-head-top"><div><b class="task-head-title">ЗАДАЧИ И РАБОТЫ</b><span>${r.tasks.length}</span></div><button class="add-task-button" type="button" data-action="add-task" aria-label="Добавить задачу" title="Добавить задачу"><span class="add-task-visual" aria-hidden="true"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M6 2v8M2 6h8"/></svg>Задача</span></button><button data-action="filters" class="filter-button ${(view.teamFiltersNone||view.slotFiltersNone||view.teamFilters.length||view.slotFilters.length)?'filtered':''}" title="Фильтр задач" aria-label="Фильтр задач${(view.teamFiltersNone||view.slotFiltersNone||view.teamFilters.length||view.slotFilters.length)?': активен':''}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg></button></div><div class="task-columns"><div class="name-column-head">${groupToggle(r.tasks)}<span>Название</span></div>${headerSortButton(view,'priority')}${headerSortButton(view,'team')}${headerSortButton(view,'date')}</div></div><div class="list-rows">${rows.map((row,index)=>listRow(row,index,rows,r,labels,canReorder)).join('')}</div>${emptyList}<div class="pane-divider" role="separator" aria-label="Ширина списка задач" aria-orientation="vertical" tabindex="0"></div></div><div class="timeline ${zoom<5?'overview':''}" style="--day:${zoom}px"><div class="time-content" style="width:${(distance(viewWindow.start,viewWindow.end)+1)*zoom}px">${quarterDividers()}<i class="now-marker" aria-hidden="true"></i>${timeHeader(detail)}<div class="chart-rows">${gridLines(detail)}${rows.map(row=>chartRow(row,calendarShading,workSlots,calendarAvailable,catalogById)).join('')}</div></div></div></div></div>
+$('#app').innerHTML=header()+`<main class="planner"><div class="toolbar">${updateSlot()}<button data-action="undo" ${undoStack.length?'':'disabled'} title="Отменить последнее изменение" aria-label="Отменить последнее изменение"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m8 7-4 4 4 4M4 11h10a6 6 0 0 1 6 6"/></svg></button><button data-action="zoom-out" title="Уменьшить масштаб" aria-label="Уменьшить масштаб">−</button><label class="zoom"><span class="sr-only">Масштаб</span><input id="zoom" type="range" min="0" max="100" step="1" value="${zoomPosition(zoom)}" aria-label="Масштаб"><output id="zoom-label">${Math.round(zoom/34*100)}%</output></label><button data-action="zoom-in" title="Увеличить масштаб" aria-label="Увеличить масштаб">＋</button><div class="density-control" role="group" aria-label="Высота строк" title="Высота строк · Option / Alt + прокрутка"><button type="button" data-density="-1" aria-label="Уменьшить высоту строк" title="Уменьшить высоту строк">−</button><button type="button" data-density="0" aria-label="Сбросить высоту строк">↕</button><button type="button" data-density="1" aria-label="Увеличить высоту строк" title="Увеличить высоту строк">+</button></div><button data-action="fit">Уместить план</button>${quarterControls(navigationQuarters,view)}<span class="spacer"></span>${native?'<button data-action="export-excel">Скачать Excel</button>':''}<button data-action="calendar" class="unavailability-action icon-action" title="Все недоступности" aria-label="Все недоступности"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m3-8 4 4m0-4-4 4"/></svg></button><button data-action="save" class="icon-action project-save" title="Сохранить проект" aria-label="Сохранить проект" aria-description="${projectChanged(r.id)?'Есть несохранённые изменения':'Проект сохранён'}" data-dirty="${projectChanged(r.id)}" ${!projectChanged(r.id)||loadError?'disabled':''}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2Z M7 3v6h9V3 M7 21v-8h10v8"/></svg>${projectChanged(r.id)?'<i class="project-dirty-dot" aria-hidden="true"></i>':''}</button><button data-action="settings" class="icon-action" title="Настройки роадмапа" aria-label="Настройки роадмапа"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button></div>
+<div class="board-scroll" tabindex="0" role="region" aria-label="Прокрутка плана"><div class="board"><div class="task-pane"><div class="task-head"><div class="task-head-top"><div><b class="task-head-title">ЗАДАЧИ И РАБОТЫ</b><span>${r.tasks.length}</span></div><button class="add-task-button" type="button" data-action="add-task" aria-label="Добавить задачу" title="Добавить задачу"><span class="add-task-visual" aria-hidden="true"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M6 2v8M2 6h8"/></svg>Задача</span></button><button data-action="filters" class="filter-button ${(view.teamFiltersNone||view.slotFiltersNone||view.teamFilters.length||view.slotFilters.length)?'filtered':''}" title="Фильтр задач" aria-label="Фильтр задач${(view.teamFiltersNone||view.slotFiltersNone||view.teamFilters.length||view.slotFilters.length)?': активен':''}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg></button></div><div class="task-columns"><div class="name-column-head">${groupToggle(r.tasks)}<span>Название</span></div>${headerSortButton(view,'priority')}${headerSortButton(view,'team')}${headerSortButton(view,'date')}</div></div><div class="list-rows">${rows.map((row,index)=>listRow(row,index,rows,r,labels,canReorder,catalogById)).join('')}</div>${emptyList}<div class="pane-divider" role="separator" aria-label="Ширина списка задач" aria-orientation="vertical" tabindex="0"></div></div><div class="timeline ${zoom<5?'overview':''}" style="--day:${zoom}px"><div class="time-content" style="width:${(distance(viewWindow.start,viewWindow.end)+1)*zoom}px">${quarterDividers()}<i class="now-marker" aria-hidden="true"></i>${timeHeader(detail)}<div class="chart-rows">${gridLines(detail)}${rows.map(row=>chartRow(row,calendarShading,workSlots,calendarAvailable,catalogById)).join('')}</div></div></div></div></div>
 <footer><div class="legend"><span><i class="swatch"></i>Работа</span><span><i class="swatch estimate-swatch"></i>Оценка</span><span><i class="diamond-small"></i>Релиз</span><span><i class="nonworking-key"></i>Нерабочий день</span><span><i class="vacation-key"></i>Недоступность</span></div><span>${stats()} · ${short(viewWindow.start)}.${viewWindow.start.slice(0,4)} — ${short(viewWindow.end)}.${viewWindow.end.slice(0,4)}</span></footer></main>`;
-renderedProjectId=r.id;bindPaneDivider(r.id);paintNow();
+renderedProjectId=r.id;bindRowHeight($(".board-scroll"),view,r);bindPaneDivider(r.id);paintNow();
 $('.board-scroll').scrollLeft=view.scrollLeft;$('.board-scroll').scrollTop=view.scrollTop;
 const board=$('.board-scroll');
-bindBoardScrollKeys(board);
+bindBoardScrollKeys(board);observeBarLabels(board);
 let scrollIdle;
 board.onscroll=()=>{
   paintNow();captureView();
@@ -640,6 +846,7 @@ bindTimelineWheel(board);
 bindZoomSlider();
 bindWorkspace();
 bindPlanSort(r);
+for(const marker of board.querySelectorAll(".release"))bindRelease(marker,r,board);
 paintDependencies(r);
 for(const bar of document.querySelectorAll('.bar')){
   bar.onpointerdown=startDrag;
@@ -668,26 +875,27 @@ function bindBoardScrollKeys(board){
   });
 }
 
-function dependencyRoute(source,target,chartWidth,startOnly=false){
+function dependencyRoute(source,target,chartWidth,startOnly=false,track=0){
   const down=source.top<target.top,sy=down?source.bottom:source.top;
   const ty=(target.top+target.bottom)/2,run=8;
   const inset=Math.min(4,(source.right-source.left)/2);
-  const preferred=source.right-inset;
+  const offset=track*6;
+  const preferred=Math.max(source.left+inset,source.right-inset-offset);
   const minPort=Math.max(source.left+inset,preferred-run);
   const sides=[{edge:target.left,sign:-1},{edge:target.right,sign:1}]
     .filter(({edge,sign})=>(!startOnly||sign<0||target.left<run)&&edge+sign*run>=0&&edge+sign*run<=chartWidth);
   // Slide the source port a few pixels for tight gaps. Intermediate bars paint above the link.
   for(const {edge,sign} of sides){
-    const corridor=edge+sign*run;
+    const corridor=edge+sign*(run+offset);
     const port=sign<0?Math.max(minPort,Math.min(preferred,corridor)):preferred;
     if((port-edge)*sign>=run)return [[port,sy],[port,ty],[edge,ty]];
   }
   const gap=down?target.top-sy:sy-target.bottom;
   if(gap<=0||!sides.length)return null;
-  const channel=sy+(down?1:-1)*Math.min(run,gap/2);
+  const channel=sy+(down?1:-1)*Math.min(run+track*3,gap/2);
   const {edge,sign}=sides[0];
   const corridor=edge+sign*run;
-  const spaced=sign<0?Math.min(corridor,preferred-run):Math.max(corridor,preferred+run);
+  const spaced=sign<0?Math.min(corridor-offset,preferred-run):Math.max(corridor+offset,preferred+run);
   const lane=spaced>=0&&spaced<=chartWidth?spaced:corridor;
   return [[preferred,sy],[preferred,channel],[lane,channel],[lane,ty],[edge,ty]];
 }
@@ -701,18 +909,48 @@ function dependencyPath(points){
       'Q'+x+' '+y+' '+(x+Math.sign(b[0]-x)*radius)+' '+(y+Math.sign(b[1]-y)*radius);
   }
   const dx=Math.sign(x2-prevX),dy=Math.sign(y2-prevY);
-  const baseX=x2-4*dx,baseY=y2-4*dy;
-  return path+'L'+x2+' '+y2+'M'+(baseX-4*dy)+' '+(baseY+4*dx)+'L'+x2+' '+y2+'L'+(baseX+4*dy)+' '+(baseY-4*dx);
+  const baseX=x2-6*dx,baseY=y2-6*dy;
+  return path+'L'+x2+' '+y2+'M'+(baseX-4*dy)+' '+(baseY+4*dx)+'L'+x2+' '+y2+'L'+(baseX+4*dy)+' '+(baseY-4*dx)+'Z';
 
 }
 function hasDependencies(project){
   return project.tasks.some(task=>task.afterTaskId||task.works.some(work=>work.afterTaskId));
 }
+// A hidden hand-off inside an ongoing task has no truthful parent endpoint.
+function internalHandoff(from,to,bars,ranges){
+  if(to.afterTaskId===from||!to.works)return [];
+  const parent=ranges.get(to.id),end=ranges.get(from)?.end;
+  if(!parent?.start||!end||end<parent.start)return [];
+  return to.works.filter(w=>w.afterTaskId===from&&!bars.has(w.id)&&w.start>parent.start);
+}
+// A bracket follows the starts of the two bars in timeline coordinates.
+function handoffRoute(source,target,track){
+  const sy=(source.top+source.bottom)/2,ty=(target.top+target.bottom)/2;
+  const x=Math.max(2,Math.min(source.left,target.left)-14-track*6);
+  if(Math.min(source.left,target.left)>=11)
+    return [[source.left,sy],[x,sy],[x,ty],[target.left,ty]];
+  // At day zero there is no space to the left. Turn into the start from the row gap.
+  const down=sy<ty,edge=down?target.top:target.bottom;
+  const sx=source.left+Math.min(7,(source.right-source.left)/2);
+  const tx=target.left+Math.min(7,(target.right-target.left)/2);
+  const y=down?source.bottom:source.top;
+  if(Math.abs(sx-tx)<1)return [[tx,y],[tx,edge]];
+  const gap=y+Math.sign(edge-y)*Math.min(8,Math.abs(edge-y)/2);
+  return [[sx,y],[sx,gap],[tx,gap],[tx,edge]];
+}
+function badgeOffset(start,end,heads,left,width){
+  const right=left+width,lo=Math.max(start,left),hi=Math.min(end,right);
+  if(hi-lo<18||heads.every(x=>x>=left+1&&x<=right-1))return null;
+  return hi-Math.min(21,(hi-lo)/2)-start;
+}
 function paintDependencies(project){
   if(!hasDependencies(project))return;
   const rows=$('.chart-rows'),bars=new Map();
   rows.querySelector('.dependency-layer')?.remove();
+  rows.querySelector('.dependency-hint')?.remove();
+  for(const el of rows.querySelectorAll('[data-link-end]'))if(el.dataset.linkEnd)delete el.dataset.linkEnd;
   for(const bar of rows.querySelectorAll('.task-bar[data-task],.work-bar[data-work]'))bars.set(bar.dataset.work??bar.dataset.task,bar);
+  for(const badge of rows.querySelectorAll('.link-badge'))badge.remove?.();
   const frame=rows.getBoundingClientRect();
   const boxes=new Map();
   function box(bar){
@@ -724,20 +962,134 @@ function paintDependencies(project){
     return boxes.get(bar);
   }
   const ranges=new Map(project.tasks.map(task=>[task.id,taskRange(task)]));
-  const paths=[];
-  for(const task of project.tasks)for(const item of [task,...task.works]){
-    if(!item.afterTaskId)continue;
-    const from=bars.get(item.afterTaskId),to=bars.get(item.id);
-    if(!from||!to||!ranges.get(item.afterTaskId)?.end||!(item===task?ranges.get(task.id):item)?.start)continue;
-    const points=dependencyRoute(box(from),box(to),frame.width,item!==task);
+  const paths=[],links=[],lanes=new Map(),names=new Map(),owners=new Map();
+  for(const task of project.tasks){
+    names.set(task.id,task.name);
+    for(const work of task.works){owners.set(work.id,task.id);names.set(work.id,task.name+' · '+work.name);}
+  }
+  for(const {from,to,work} of dependencyEdges(project.tasks,bars)){
+    if(!ranges.get(from)?.end||!(work?to:ranges.get(to.id))?.start)continue;
+    const inside=work?[]:internalHandoff(from,to,bars,ranges);
+    const source=box(bars.get(from)),target=box(bars.get(to.id));
+    const key=inside.length?'start:'+Math.round(Math.min(source.left,target.left)/6):Math.round(source.right/6);
+    const top=Math.min(source.top,target.top),bottom=Math.max(source.bottom,target.bottom);
+    const tracks=lanes.get(key)??[];
+    let track=tracks.findIndex(spans=>spans.every(([a,b])=>bottom<=a||top>=b));
+    if(track<0)track=tracks.length;
+    (tracks[track]??=[]).push([top,bottom]);
+    lanes.set(key,tracks);
+    const points=inside.length?handoffRoute(source,target,track%6):dependencyRoute(source,target,frame.width,work,track%6);
     if(!points)continue;
-    const d=dependencyPath(points);
-    paths.push('<path d="'+d+'"/>');
+    const index=links.length;
+    const [x1,y1]=points[0],[x2,y2]=points.at(-1),id='rmx-edge-'+index;
+    paths.push(`<defs><linearGradient id="${id}-ink" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
+      <stop offset="0"/><stop offset=".5" stop-color="white"/><stop offset="1"/>
+    </linearGradient></defs><g stroke="url(#${id}-ink)">
+      <use href="#${id}" aria-hidden="true" focusable="false"/>
+      <path d="${dependencyPath(points)}" tabindex="0" role="img" id="${id}"/></g>`);
+    const detail=inside.length?' · '+inside.map(w=>w.name).join(', '):'';
+    links.push({from,to:to.id,owner:owners.get(to.id)??to.id,head:x2,target,label:names.get(from)+' → '+names.get(to.id)+detail});
   }
   if(paths.length){
-    rows.insertAdjacentHTML('beforeend','<svg class="dependency-layer" aria-hidden="true">'+paths.join('')+'</svg>');
+    rows.insertAdjacentHTML('beforeend','<svg class="dependency-layer">'+paths.join('')+'</svg>');
+    const layer=rows.querySelector('.dependency-layer');
+    if(layer?.querySelectorAll)bindDependencyFocus(layer,links,bars);
     paintNow();
   }
+}
+function bindDependencyFocus(layer,links,bars){
+  const paths=[...layer.querySelectorAll('path')],board=layer.closest('.board-scroll');
+  // Keep the task end of a two-tone bar, even when the arrow enters on the team side.
+  const gradients=layer.querySelectorAll('linearGradient');
+  function tint(stop,bar){
+    const read=key=>bar.style.getPropertyValue('--'+key);
+    const done=bar.classList.contains('completed-bar'),base=read('color');
+    stop.style.setProperty('--edge-light',done?'#aacfb4':read('classic-readable-end')||base);
+    stop.style.setProperty('--edge-dark',done?'#83a48d':read('parent-dark')||base);
+    stop.style.setProperty('--edge-classic',done?'#83a48d':read('classic-task-dark')||base);
+  }
+  links.forEach(({from,to},i)=>{
+    tint(gradients[i].firstElementChild,bars.get(to));
+    tint(gradients[i].lastElementChild,bars.get(from));
+  });
+
+  const incoming=new Map(),outgoing=new Map();
+  links.forEach(({from,owner},i)=>{
+    if(!incoming.has(owner))incoming.set(owner,[]);
+    if(!outgoing.has(from))outgoing.set(from,[]);
+    incoming.get(owner).push(i);outgoing.get(from).push(i);
+  });
+  const hint=document.createElement('div');
+  hint.className='dependency-hint';hint.hidden=true;
+  layer.after(hint);
+  const clear=()=>{
+    hint.hidden=true;layer.classList.remove('inspecting');
+    for(const path of paths)path.classList.remove('selected-link','related-link');
+    for(const bar of bars.values())delete bar.dataset.linkEnd;
+  };
+  function show(i,event){
+    clear();
+    const link=links[i];
+    layer.classList.add('inspecting');
+    const trace=(start,adjacent,next)=>{
+      const seen=new Set([start]);
+      for(const id of seen)for(const index of adjacent.get(id)??[]){
+        if(index!==i)paths[index].classList.add('related-link');
+        seen.add(links[index][next]);
+      }
+    };
+    trace(link.from,incoming,'from');trace(link.owner,outgoing,'owner');
+    paths[i].classList.add('selected-link');
+    bars.get(link.from).dataset.linkEnd='from';
+    bars.get(link.to).dataset.linkEnd='to';
+    hint.textContent=link.label;
+    hint.hidden=false;
+    const rect=paths[i].getBoundingClientRect(),floating=event.type==='pointerenter';
+    const x=floating?event.clientX:rect.right,y=floating?event.clientY:rect.top;
+    hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,x+12))+'px';
+    hint.style.top=Math.max(8,Math.min(innerHeight-hint.offsetHeight-8,y+12))+'px';
+  }
+  paths.forEach((path,i)=>{
+    path.setAttribute('aria-label',links[i].label);
+    path.onpointerenter=path.onfocus=e=>show(i,e);
+    path.onpointerleave=()=>{const focused=paths.indexOf(document.activeElement);if(focused<0)clear();else show(focused,{type:'focus'});};
+    path.onblur=clear;
+    path.onkeydown=e=>{if(e.key==='Escape'){clear();board.focus({preventScroll:true});}};
+  });
+  const targets=new Map();
+  links.forEach((link,index)=>{
+    if(!targets.has(link.to))targets.set(link.to,{bar:bars.get(link.to),bounds:link.target,edges:[]});
+    targets.get(link.to).edges.push({index,x:link.head});
+  });
+  const canvas=layer.closest('.time-content');
+  layer.updateBadges=(left,width)=>{
+    const ratio=(Number(canvas.dataset.liveZoom)||zoom)/zoom;
+    for(const entry of targets.values()){
+      const {bounds,bar,edges}=entry;
+      const offset=badgeOffset(bounds.left*ratio,bounds.right*ratio,edges.map(e=>e.x*ratio),left,width);
+      if(offset===null){
+        if(entry.icon&&!entry.icon.hidden){entry.icon.hidden=true;if(entry.active)clear();entry.active=false;}
+        continue;
+      }
+      if(!entry.icon){
+        const icon=entry.icon=document.createElement('span');
+        icon.className='link-badge';icon.setAttribute('role','img');
+        icon.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 7l2-2a3.54 3.54 0 0 1 5 5l-2 2M12 13l-2 2a3.54 3.54 0 0 1-5-5l2-2M7.5 12.5l5-5"/></svg>';
+        icon.onpointerenter=event=>{
+          entry.active=true;show(entry.index,event);
+          hint.textContent=icon.getAttribute('aria-label');
+        };
+        icon.onpointerleave=()=>{entry.active=false;clear();};
+        bar.append(icon);
+      }
+      const hidden=edges.filter(e=>e.x*ratio<left+1||e.x*ratio>left+width-1);
+      const label=hidden.map(e=>links[e.index].label).join(' · ');
+      entry.index=hidden[0].index;
+      if(entry.label!==label){entry.icon.setAttribute('aria-label',label);entry.label=label;}
+      entry.icon.hidden=false;
+      entry.icon.style.left=offset+'px';
+    }
+  };
 }
 function taskHandle(task,canReorder){
   const locked=!canReorder;
@@ -763,11 +1115,12 @@ function headerSortButton(view,kind){
     date:['Начало','сначала ранние','сначала поздние']};
   const [name,asc,desc]=names[kind];
   const state=direction==='asc'?asc:direction==='desc'?desc:'выключено';
-  const next=direction==='asc'?desc:direction==='desc'?'выключить':asc;
-  const label=name+' — '+state+(rank?', критерий '+rank+' из '+stack.length:'')+'. Нажать — '+next;
+  const nextKey=cycleTaskSort(stack,kind).find(entry=>entry.startsWith(kind+'-'));
+  const next=!nextKey?'выключить':nextKey.endsWith('-asc')?asc:desc;
+  const label=name+' — '+state+(rank?', критерий '+rank+' из '+stack.length:'')+'. Нажать — '+next+'. Shift + нажатие — сделать первым критерием';
   const glyph=kind==='date'?calendarIcon:kind==='team'?'<span>Команда</span>':
     '<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 13h3M2 9h6M2 5h9"/></svg>';
-  return `<button type="button" class="header-sort" data-header-order="${kind}" aria-pressed="${index>=0}" aria-label="${label}" title="${label}">${glyph}<i aria-hidden="true">${direction==='desc'?'↓':'↑'}</i>${rank?'<sup aria-hidden="true">'+rank+'</sup>':''}</button>`;
+  return `<button type="button" class="header-sort" data-header-order="${kind}" aria-pressed="${index>=0}" aria-label="${label}" title="${label}">${glyph}<i aria-hidden="true">${direction==='desc'||(!direction&&kind==='priority')?'↓':'↑'}</i>${rank?'<sup aria-hidden="true">'+rank+'</sup>':''}</button>`;
 }
 function paneLimits(width){
   const max=Math.min(760,Math.max(1,width-Math.min(280,Math.floor(width/2))));
@@ -847,7 +1200,7 @@ function bindPlanSort(project){
   for(const button of document.querySelectorAll('[data-header-order]'))button.onclick=event=>{
     if(busy())return;
     const view=workspace.views[project.id];
-    view.taskOrder=cycleTaskSort(view.taskOrder,button.dataset.headerOrder);
+    view.taskOrder=cycleTaskSort(view.taskOrder,button.dataset.headerOrder,event.shiftKey);
     workspaceSaveDeferred=false;renderTaskRows();
     if(event?.detail===0)$('[data-header-order="'+button.dataset.headerOrder+'"]')?.focus({preventScroll:true});
   };
@@ -856,7 +1209,7 @@ function bindPlanSort(project){
     if(!allowed())return;
     const view=workspace.views[project.id],priorOrder=taskSortStack(view.taskOrder);
     const draft={...project,tasks:[...project.tasks]};
-    if(!moveTaskInManualOrder(draft,view,id,target,after))return;
+    if(!moveTaskInManualOrder(draft,displayView(project.id),id,target,after))return;
     delete view.taskOrder;
     if(!mutate(()=>{project.tasks=draft.tasks;},undefined,project)){view.taskOrder=priorOrder;return;}
     if(priorOrder.length)undoStack.at(-1).priorTaskOrder=priorOrder;
@@ -874,7 +1227,7 @@ function bindPlanSort(project){
       const pane=list.getBoundingClientRect();
       const chartRows=board.querySelectorAll('.chart-row');
       const groups=[];
-      for(const [index,row] of [...list.children].entries()){
+      for(const [index,row] of list.querySelectorAll(':scope > .list-row').entries()){
         const bounds=row.getBoundingClientRect(),key=row.dataset.group;
         if(groups.at(-1)?.id!==key)
           groups.push({id:key,top:bounds.top,mid:bounds.top+bounds.height/2,rows:[]});
@@ -1032,7 +1385,7 @@ function toggleWorkGroups(tasks,taskId){
   opener?.focus({preventScroll:true});
 }
 const completedMark='<span class="task-completed-mark" role="img" aria-label="Выполнено" title="Выполнено">✓</span>';
-function listRow({task:t,work:w,lastVisible},index,rows,r,labels,canReorder){const groupFirst=!w,groupLast=!rows[index+1]||rows[index+1].task.id!==t.id;const q=w||taskRange(t);return `<div class="list-row ${w?'work-row':'task-row'} ${!w&&t.estimate?'has-estimate':''} ${groupFirst?'group-first':''} ${groupLast?'group-last':''}" data-group="${t.id}" ${w?`data-work-row="${w.id}"`:''} style="--color:${t.color};${familyStyle(t.color)}">${w||!t.works.length?'<span class="collapse fold-spacer" aria-hidden="true"></span>':`<button aria-expanded="${!collapsed.has(t.id)}" type="button" class="collapse" data-action="collapse" data-task="${t.id}" aria-label="${collapsed.has(t.id)?'Развернуть':'Свернуть'} ${esc(t.name)}">${collapsed.has(t.id)?'▸':'▾'}</button>`}${w?'':taskHandle(t,canReorder)}${w?`<span class="work-line ${lastVisible?'last':''}" aria-hidden="true"></span>`:`<i class="task-dot color-swatch" style="--color:${t.color};${familyStyle(t.color)}"></i>`}<button class="row-name" ${!w&&t.afterTaskId?'aria-description="После: '+esc(r.tasks.find(task=>task.id===t.afterTaskId)?.name)+'"':''} title="${esc(w?w.name:t.name)}" ${!w&&t.completed?'aria-label="'+esc(t.name)+' · Выполнено"':''} data-action="${w?'edit-work':'edit-task'}" data-task="${t.id}" ${w?`data-work="${w.id}"`:''}><strong>${esc(w?w.name:t.name)}</strong><span>${w?esc(labels.get(w.slotId))+' · ':''} ${shortBounds(q)}${w&&completeRange(w)?` · ${w.scheduleMode==='working'?w.durationDays:'доступно '+workingDays(r,q.start,q.end,w.slotId,taskTeamScope(t))} раб. дн.${w.scheduleMode==='working'?calendarSpanLabel(r,w.requestedStart||w.start,w.end):' · сохранённые даты'+(conflict(r,w,taskTeamScope(t))?' · ⚠ отпуск':'')}`:''}</span></button><span class="priority-cell">${w?'':priorityMark(t.priority)}</span><span class="team-cell" title="${esc(w?'':taskTeamName(r,t)||'Без команды')}">${w?'':esc(taskTeamName(r,t)||'—')}</span>${w?`<button class="work-availability ${applicableUnavailable(r,w.slotId,taskTeamScope(t)).length?'has-periods':''}" data-action="work-availability" data-task="${t.id}" data-work="${w.id}" title="Недоступность · ${esc(taskTeamName(r,t)||'Без команды')} · ${esc(labels.get(w.slotId))}" aria-label="Недоступность ${esc(taskTeamName(r,t)||'Без команды')} · ${esc(labels.get(w.slotId))}">${calendarIcon}</button>`:`<button class="add-work" data-action="add-work" data-task="${t.id}" aria-label="Добавить работу в ${esc(t.name)}">＋</button>`}</div>`;}
+function listRow({task:t,work:w,lastVisible},index,rows,r,labels,canReorder,catalogById){const groupFirst=!w,groupLast=!rows[index+1]||rows[index+1].task.id!==t.id;const q=w||taskRange(t);return `<div class="list-row ${w?'work-row':'task-row'} ${!w&&t.estimate?'has-estimate':''} ${groupFirst?'group-first':''} ${groupLast?'group-last':''}" data-group="${t.id}" ${w?`data-work-row="${w.id}"`:''} style="--color:${t.color};${familyStyle(t.color)}">${w||!t.works.length?'<span class="collapse fold-spacer" aria-hidden="true"></span>':`<button aria-expanded="${!collapsed.has(t.id)}" type="button" class="collapse" data-action="collapse" data-task="${t.id}" aria-label="${collapsed.has(t.id)?'Развернуть':'Свернуть'} ${esc(t.name)}">${collapsed.has(t.id)?'▸':'▾'}</button>`}${w?'':taskHandle(t,canReorder)}${w?`<span class="work-line ${lastVisible?'last':''}" aria-hidden="true"></span>`:`<i class="task-dot color-swatch" style="--color:${t.color};${familyStyle(t.color)}"></i>`}<button class="row-name" ${!w&&t.afterTaskId?'aria-description="После: '+esc(r.tasks.find(task=>task.id===t.afterTaskId)?.name)+'"':''} title="${esc(w?w.name:t.name)}" ${!w&&t.completed?'aria-label="'+esc(t.name)+' · Выполнено"':''} data-action="${w?'edit-work':'edit-task'}" data-task="${t.id}" ${w?`data-work="${w.id}"`:''}><strong>${esc(w?w.name:t.name)}</strong><span>${w?esc(labels.get(w.slotId))+' · ':''} ${shortBounds(q)}${w&&completeRange(w)?` · ${w.scheduleMode==='working'?w.durationDays:'доступно '+workingDays(r,q.start,q.end,w.slotId,taskTeamScope(t))} раб. дн.${w.scheduleMode==='working'?calendarSpanLabel(r,w.requestedStart||w.start,w.end):' · сохранённые даты'+(conflict(r,w,taskTeamScope(t))?' · ⚠ отпуск':'')}`:''}</span></button><span class="priority-cell">${w?'':priorityMark(t.priority)}</span><span class="team-cell" title="${esc(w?'':taskTeamName(r,t,catalogById)||'Без команды')}">${w?'':esc(taskTeamName(r,t,catalogById)||'—')}</span>${w?`<button class="work-availability ${applicableUnavailable(r,w.slotId,taskTeamScope(t)).length?'has-periods':''}" data-action="work-availability" data-task="${t.id}" data-work="${w.id}" title="Недоступность · ${esc(taskTeamName(r,t,catalogById)||'Без команды')} · ${esc(labels.get(w.slotId))}" aria-label="Недоступность ${esc(taskTeamName(r,t,catalogById)||'Без команды')} · ${esc(labels.get(w.slotId))}">${calendarIcon}</button>`:`<button class="add-work" data-action="add-work" data-task="${t.id}" aria-label="Добавить работу в ${esc(t.name)}">＋</button>`}</div>`;}
 function overviewQuarters(months,pixelsPerDay){
   const labels=[];
   let previous='';
@@ -1053,7 +1406,8 @@ function overviewQuarters(months,pixelsPerDay){
 function updateQuarterLabels(strip,board){
   const left=board.scrollLeft,right=Math.min(left+timelineViewport(board),strip.clientWidth);
   for(const label of strip.children){
-    const center=Number(label.dataset.center),half=Number(label.dataset.width)/2;
+    const ratio=(Number(strip.closest('.time-content')?.dataset.liveZoom)||zoom)/zoom;
+    const center=Number(label.dataset.center)*ratio,half=Number(label.dataset.width)*ratio/2;
     const visible=Math.min(center+half,right)-Math.max(center-half,left);
     const padding=8+label.offsetWidth/2;
     const show=strip.clientHeight>=26 && visible>=56 && center>=left+padding && center<=right-padding;
@@ -1290,7 +1644,7 @@ const workBounds=w&&geometry?` style="--work-left:${geometry.left}px;--work-righ
 return `<div${workBounds} ${w?`data-group="${t.id}" data-work-row="${w.id}"`:''} class="chart-row ${w?'work-chart':'task-chart'} ${!w&&t.estimate?'has-estimate':''}">${shade}${!w&&t.estimate?`<div class="estimate" title="Внешняя оценка: ${t.estimate.start} — ${t.estimate.end}" style="${position(t.estimate.start,t.estimate.end)};--color:${t.color}"></div>`:''}${bar}${!w&&t.release?`<button class="release" data-action="edit-task" data-task="${t.id}" style="left:${(distance(viewWindow.start,t.release)+0.5)*zoom}px" title="Релиз ${periodDate(t.release)}" aria-label="Релиз ${esc(t.name)}: ${periodDate(t.release)}"><i></i></button>`:''}</div>`;}
 
 async function saveScope(id,{all=false}={}){
-  if(loadError||nativeFilterPending||cancelActiveDrag)return false;
+  if(loadError||cancelActiveDrag)return false;
   if(saveInFlight){
     if(saveInFlight.id===id&&saveInFlight.all===all)return saveInFlight.promise;
     notify('Дождитесь окончания текущего сохранения и повторите команду.',true);
@@ -1323,7 +1677,7 @@ if(loadError&&['save','import','export','new-roadmap','new-folder'].includes(act
   if(!forClose)notify(loadErrorMessage,true);
   return;
 }
-if(nativeFilterPending)return;if(action==='save'&&!forClose&&busy())return;if(cancelActiveDrag&&(action==='save'||action==='undo')){notify('Завершите перенос или нажмите Escape');return;}const t=roadmap()?.tasks.find(x=>x.id===taskId);if(action==='filters'){filterForm();}else if(action==='reset-filters'){resetFilters();}else if(action==='preferences'){preferencesForm(workspace.activeId?roadmap():null);}else if(action==='all-projects'){showLibrary();}else if(action==='all-teams'){if(!busy()){libraryMode='teams';render();}}else if(action==='new-team'){teamEditor();}else if(action==='new-folder'){folderForm();}else if(action==='fit'){fitPlan();}else if(action==='zoom-in'||action==='zoom-out'){setZoom(action==='zoom-in'?zoom*1.3:zoom/1.3,false,0);}else if(action==='collapse'||action==='collapse-all'){toggleWorkGroups(roadmap().tasks,action==='collapse'?taskId:undefined);}
+if(action==='save'&&!forClose&&busy())return;if(cancelActiveDrag&&(action==='save'||action==='undo')){notify('Завершите перенос или нажмите Escape');return;}const t=roadmap()?.tasks.find(x=>x.id===taskId);if(action==='filters'){filterForm();}else if(action==='reset-filters'){resetFilters();}else if(action==='preferences'){preferencesForm(workspace.activeId?roadmap():null);}else if(action==='all-projects'){showLibrary();}else if(action==='all-teams'){if(!busy()){libraryMode='teams';render();}}else if(action==='new-team'){teamEditor();}else if(action==='new-folder'){folderForm();}else if(action==='fit'){fitPlan();}else if(action==='zoom-in'||action==='zoom-out'){setZoom(action==='zoom-in'?zoom*1.3:zoom/1.3,false,0);}else if(action==='collapse'||action==='collapse-all'){toggleWorkGroups(roadmap().tasks,action==='collapse'?taskId:undefined);}
 else if(action==='quarter'){fitQuarter(workId);}
 else if(action==='undo'){if(undoStack.length){workspaceSaveDeferred=false;captureView();const entry=undoStack.pop();if(entry.catalogBefore){state.teams=entry.catalogBefore;refreshDirty();render();notify('Последнее изменение отменено');return;}state=entry.state;
   const originView=workspace.views[entry.origin];
@@ -1440,10 +1794,10 @@ function roadmapForm(existing){
   anchor.addEventListener('change',showPreview);
 }
 function teamField(value){return input('Название команды вручную','team',value,'text',false);}
-function filterTeamChoices(project){
+function filterTeamChoices(project,catalog=new Map()){
   const manual=teamChoices(project);
   const linked=(project.projectTeams??[]).map(team=>({
-    key:taskTeamFilterKey({projectTeamId:team.id}), name:team.name
+    key:taskTeamFilterKey({projectTeamId:team.id}), name:catalog.get(team.catalogTeamId)?.name??team.name
   }));
   const names=manual.concat(linked),keys=names.map(item=>textKey(item.name)),counts=new Map();
   for(const key of keys)counts.set(key,(counts.get(key)??0)+1);
@@ -1461,75 +1815,70 @@ function renderTaskRows(){
   motion.play('task-list',$('.list-rows'),[{opacity:.88},{opacity:1}],105);
   motion.play('task-chart',$('.chart-rows'),[{opacity:.92},{opacity:1}],105);
 }
-function resetFilters(){const view=workspace.views[workspace.activeId];view.teamFilters=[];view.slotFilters=[];view.teamFiltersNone=false;view.slotFiltersNone=false;workspaceSaveDeferred=false;renderTaskRows();}
+function resetFilters(){applyFilters(workspace.activeId,[],[]);}
 function applyFilters(id,teams,slots,none={}){
   const r=state.roadmaps.find(r=>r.id===id),current=workspace.views[id];if(!r||!current)return;
-  current.teamFilters=teams;current.slotFilters=slots;current.teamFiltersNone=none.teamFilters===true;current.slotFiltersNone=none.slotFilters===true;workspaceSaveDeferred=false;
+  const changed=(a,b)=>a.length!==b.length||a.some(key=>!b.includes(key));
+  if(changed(current.teamFilters,teams)||changed(current.slotFilters,slots)||
+     !!current.teamFiltersNone!==!!none.teamFilters||!!current.slotFiltersNone!==!!none.slotFilters)retainedRows.delete(id);
+  current.allTeamsSelected=none.allTeamsSelected===true;current.teamFilters=teams;current.slotFilters=slots;current.teamFiltersNone=none.teamFilters===true;current.slotFiltersNone=none.slotFilters===true;workspaceSaveDeferred=false;
   const expanded=new Set(current.collapsed);
   if(slots.length)for(const task of r.tasks)if(task.works.some(w=>slots.includes(w.slotId)))expanded.delete(task.id);
   current.collapsed=[...expanded];if(id===workspace.activeId)collapsed=expanded;
   renderTaskRows();
 }
-async function filterForm(){
+function filterForm(){
   if(busy())return;
-  const r=roadmap(),view=workspace.views[r.id],labels=slotLabels(r),opener=$('[data-action="filters"]');
-  const usedTeams=new Set(r.tasks.map(taskTeamFilterKey));
-  const teams=[{key:'',name:'Без команды'},...filterTeamChoices(r)].filter(team=>usedTeams.has(team.key));
-  const usedSlots=new Set(r.tasks.flatMap(task=>task.works.map(work=>work.slotId)));
-  const owners=new Map((r.projectTeams??[]).flatMap(team=>team.positions.map(position=>[position.slotId,team.name])));
-  const slots=r.slots.filter(slot=>usedSlots.has(slot.id)).map(s=>({key:s.id,name:owners.has(s.id)?`${labels.get(s.id)} · ${owners.get(s.id)}`:labels.get(s.id)}));
-  const groups={teamFilters:teams,slotFilters:slots};
-  const draft={},none={};
-  for(const [name,items] of Object.entries(groups)){
-    const keys=new Set(items.map(item=>item.key));
-    draft[name]=view[name].filter(key=>keys.has(key));
-    none[name]=!!view[name+'None']||(!draft[name].length&&view[name].length>0);
-  }
-  if(native?.nativeChrome&&native.filterOptions){
-    nativeFilterPending=true;
-    try{
-      const result=await native.filterOptions({teams,slots,...draft,teamFiltersNone:none.teamFilters,slotFiltersNone:none.slotFilters});
-      nativeFilterPending=false;
-      if(!result.cancelled)applyFilters(r.id,result.teamFilters,result.slotFilters,{teamFilters:result.teamFiltersNone,slotFilters:result.slotFiltersNone});
-    }catch(error){notify('Не удалось открыть фильтры: '+error.message,true);}
-    finally{nativeFilterPending=false;}
-    // Cancel leaves the DOM, planner sizing and both scroll positions untouched.
-    (opener.isConnected?opener:$('[data-action="filters"]'))?.focus({preventScroll:true});
-    return;
-  }
-  const group=(name,title,items)=>`<fieldset class="filter-group"><legend>${title}</legend><div class="filter-group-header"><span data-counter="${name}"></span><button type="button" data-select-all="${name}" ${items.length?'':'disabled'}>Выбрать все</button><button type="button" data-select-none="${name}">Снять всё</button></div><div class="filter-options">${items.map(item=>`<label><input type="checkbox" name="${name}" value="${esc(item.key)}">${esc(item.name)}</label>`).join('')}</div></fieldset>`;
-  dialog('Фильтры задач',group('teamFilters','Команды',teams)+group('slotFilters','Компетенции',slots),
-    ()=>applyFilters(r.id,draft.teamFilters,draft.slotFilters,none),
+  const r=roadmap(),view=workspace.views[r.id];
+  const used=new Set([...view.teamFilters,...r.tasks.map(taskTeamFilterKey)]);
+  const teams=[{key:'',name:'Без команды'},...filterTeamChoices(r,teamIndex())].filter(t=>used.has(t.key));
+  const draft=cascadeDraft(r,view,teams);
+  const group=(id,title,all)=>`<fieldset class="filter-group" id="${id}"><legend>${title}</legend><div class="filter-group-header"><span></span><button type="button" data-choice="all">${all}</button><button type="button" data-choice="none">Снять всё</button></div><div class="filter-options"></div></fieldset>`;
+  dialog('Фильтры задач',group('filter-teams','Команды','Все команды')+group('filter-slots','Компетенции','Все компетенции'),
+    ()=>{const v=draft.value();applyFilters(r.id,v.teams,v.slots,v);},
     '<button type="button" id="reset-filters">Сбросить</button>');
-  const editor=$('#editor');editor.classList.add('filter-popover');
-  const paint=()=>{
-    for(const [name,items] of Object.entries(groups)){
-      const selected=draft[name],unrestricted=selected.length===0&&!none[name];
-      editor.querySelector(`[data-counter="${name}"]`).textContent=unrestricted?'Без ограничений':`${selected.length} из ${items.length}`;
-      for(const field of editor.querySelectorAll(`input[name="${name}"]`))field.checked=unrestricted||selected.includes(field.value);
+  $('#editor').classList.add('filter-popover');
+  function paint(team,rebuild){
+    const box=$(team?'#filter-teams':'#filter-slots'),items=team?teams:draft.choices;
+    const list=box.querySelector('.filter-options'),head=box.querySelector('.filter-group-header');
+    
+    head.hidden=!items.length;
+    if(rebuild)list.innerHTML=items.length?items.map((item,i)=>`<label><input type="checkbox" data-index="${i}">${esc(item.name)}</label>`).join(''):'<span class="form-note">'+(team?'В плане пока нет задач':'Сначала выберите команду')+'</span>';
+    let count=0;
+    for(const field of list.querySelectorAll('input')){
+      field.checked=draft.checked(team,Number(field.dataset.index));
+      if(field.checked)count++;
     }
-  };
-  for(const button of editor.querySelectorAll('[data-select-all]'))button.onclick=()=>{const name=button.dataset.selectAll;draft[name]=groups[name].map(item=>item.key);none[name]=false;paint();};
-  for(const button of editor.querySelectorAll('[data-select-none]'))button.onclick=()=>{draft[button.dataset.selectNone]=[];none[button.dataset.selectNone]=true;paint();};
-  for(const field of editor.querySelectorAll('input[name]'))field.onchange=()=>{
-    const name=field.name,keys=groups[name].map(item=>item.key);
-    const selected=new Set(none[name]?[]:draft[name].length?draft[name]:keys);
-    if(field.checked)selected.add(field.value);else selected.delete(field.value);
-    draft[name]=[...selected];none[name]=selected.size===0;
-    paint();
-  };
-  $('#reset-filters').onclick=()=>{draft.teamFilters=[];draft.slotFilters=[];none.teamFilters=false;none.slotFilters=false;paint();};
-  paint();requestAnimationFrame(syncWorkspace);
+    head.querySelector('span').textContent=`${count} из ${items.length}`;
+    const change=(action,field)=>changeFilter(team,action,Number(field.dataset.index),field.checked);
+    list.onchange=e=>change('toggle',e.target);
+    for(const b of head.querySelectorAll('button'))b.onclick=()=>change(b.dataset.choice,b);
+  }
+  function changeFilter(team,...args){
+    const slots=$('#filter-slots');
+    const before=slots.getBoundingClientRect().height;
+    motion.stop('filter-height');
+    draft.change(team,...args);
+    paint(team,false);
+    if(team){
+      paint(false,true);
+      const after=slots.getBoundingClientRect().height;
+      if(before!==after)motion.play('filter-height',slots,[{height:before+'px'},{height:after+'px'}],150);
+      motion.play('filter-options',slots,[{opacity:.7},{opacity:1}],120);
+    }
+    requestAnimationFrame(syncWorkspace);
+  }
+  $('#reset-filters').onclick=()=>changeFilter(true,'reset');
+  paint(true,true);paint(false,true);requestAnimationFrame(syncWorkspace);
 }
 function taskTeamOptions(project,task,catalog){
-  const current=task&&projectTeamForTask(project,task),fixed=Boolean(task?.works.length);
-  if(fixed&&!current)return [];
-  const catalogIds=new Set(catalog.map(team=>team.id));
+  const current=task&&projectTeamForTask(project,task);
+  const catalogIds=new Map(catalog.map(team=>[team.id,team.name]));
   const available=(project.projectTeams??[]).filter(team=>team===current||catalogIds.has(team.catalogTeamId));
-  const accepted=(fixed?[current]:available).map(team=>({
-    value:'project:'+team.id,team,label:team.name
+  const accepted=available.map(team=>({
+    value:'project:'+team.id,team,label:catalogIds.get(team.catalogTeamId)??team.name
   }));
-  if(fixed)return accepted;
+
   const acceptedCatalogIds=new Set(available.map(team=>team.catalogTeamId));
   const picks=catalog.filter(team=>!acceptedCatalogIds.has(team.id)).map(team=>({
     value:'catalog:'+team.id,team,fromCatalog:true,label:team.name
@@ -1577,11 +1926,12 @@ function taskForm(t,repeatDefaults,archiveId){
     }
     const name=f.get('name').trim();
     if(!name)throw Error('Введите название');
-    const color=f.get('color');
-    if(!color)throw Error('Выберите цвет задачи из палитры');
+    const color=f.get('color')||t?.color||repeatDefaults?.color||PASTELS[r.tasks.length%PASTELS.length];
     const selected=f.get('team-choice')??current,option=options.find(item=>item.value===selected);
     if(!option&&((selected!==''&&selected!=='manual')||!allowManual))throw Error('Выберите команду задачи');
-    let createdTask;
+    const previousTeam=editing?t.projectTeamId:undefined;
+    const previousName=editing?t.team:undefined;
+    let createdTask,addedPin=false;
     const applied=mutate(()=>{
       const team=option?.fromCatalog?selectProjectTeam(r,option.team,uid):option?.team;
       const manualName=selected==='manual'?(f.get('team')??''):'';
@@ -1598,12 +1948,27 @@ function taskForm(t,repeatDefaults,archiveId){
       if(team)task.projectTeamId=team.id;
       else delete task.projectTeamId;
       setTaskPlanningProcesses(r,task,f.getAll('planning-process'),uid);
+      if(editing&&previousTeam!==task.projectTeamId&&task.works.length){
+        const assigned=archiveWorkAssignments(r,{...task,projectTeamId:previousTeam},task);
+        const missing=assigned.find(item=>!item.slotId);
+        if(missing)throw Error('Для работы «'+missing.work.name+'» в новой команде нет подходящей позиции. Состав задачи не изменён.');
+        for(const {work,slotId} of assigned)work.slotId=slotId;
+      }
       const after=f.get('afterTask');
       if(after)task.afterTaskId=after;else delete task.afterTaskId;
       if(archived)restorePlanTask(r,archiveId,task,f.has('omit-incompatible')?missingIds:[]);
       else if(!editing)r.tasks.push(task);
       createdTask=task;
+      if(editing&&(previousTeam!==task.projectTeamId||(!previousTeam&&previousName!==task.team))){
+        const view=workspace.views[r.id];
+        if(view?.teamFilters.length||view?.slotFilters.length){
+          const pins=retainedRows.get(r.id)??new Set();
+          addedPin=!pins.has(task.id);
+          retainedRows.set(r.id,pins.add(task.id));
+        }
+      }
     },null,r);
+    if(!applied&&addedPin)retainedRows.get(r.id).delete(t.id);
     if(applied&&!editing&&addAnother){
       taskForm(null,{teamChoice:createdTask.projectTeamId?'project:'+createdTask.projectTeamId:selected,manualTeam:createdTask.team,color:createdTask.color});
       $('#editor [name="name"]').focus({preventScroll:true});
@@ -1667,7 +2032,14 @@ function taskForm(t,repeatDefaults,archiveId){
     if(moveFocus){
       const nextHeight=panel.getBoundingClientRect().height;
       if(previousHeight!==nextHeight)motion.play('estimate-height',panel,[{height:previousHeight+'px'},{height:nextHeight+'px'}],160);
-      panel.querySelector(editingEstimate?'input':'button').focus({preventScroll:true});
+      const control=panel.querySelector(editingEstimate?'input':'button');
+      control.focus({preventScroll:true});
+      const body=panel.closest?.('.dialog-body');
+      if(body&&editingEstimate){
+        const bottom=panel.getBoundingClientRect().top+nextHeight;
+        const overflow=bottom-body.getBoundingClientRect().bottom+8;
+        if(overflow>0)body.scrollBy({top:overflow,behavior:motionPreference.matches||document.documentElement.classList.contains('reduce-motion')?'instant':'smooth'});
+      }
       requestAnimationFrame(syncWorkspace);
     }
   }
@@ -2069,7 +2441,7 @@ async function exportFile(){
 }
 function excelExportForm(){
   if(!native||!workspace.activeId||exportExcelInFlight||busy())return;
-  const project=roadmap(),snapshot=structuredClone({...project,tasks:exportTaskOrder(project,workspace.views[project.id])});
+  const project=roadmap(),snapshot=structuredClone({...project,tasks:exportTaskOrder(project,displayView(project.id))});
   const scales=[['day','День'],['week','Неделя'],['half','Полмесяца'],['month','Месяц']];
   const choices=scales.map(([value,label])=>`<label><input type="radio" name="excel-scale" value="${value}" ${value==='week'?'checked':''}>${label}</label>`).join('');
   dialog('Экспорт в Excel',`<fieldset class="excel-scales"><legend>Масштаб</legend>${choices}</fieldset>
@@ -2149,7 +2521,7 @@ function startDrag(e) {
   }
   const feedback=document.createElement('div');
   feedback.className='drag-feedback';feedback.hidden=true;feedback.setAttribute('role','status');document.body.append(feedback);
-  const changedRange=()=>target===t?editedTaskRange(roadmap(),taskSnapshot,delta,edge):moveScheduledWork(roadmap(),workSnapshot,delta,edge,taskTeamScope(taskSnapshot));
+  const changedRange=()=>target===t?(edge?editedTaskRange(roadmap(),taskSnapshot,delta,edge):moveTaskGroup(roadmap(),taskSnapshot,delta)):moveScheduledWork(roadmap(),workSnapshot,delta,edge,taskTeamScope(taskSnapshot));
   el.setPointerCapture(e.pointerId);
   board.classList.add('bar-gesture');
   el.classList.add('dragging');
@@ -2177,6 +2549,25 @@ function startDrag(e) {
     el.style.left=`${geometry.left}px`;
     el.style.setProperty('--lens-phase',`${-geometry.left}px`);
     el.style.width=`${geometry.width}px`;
+    if(target===t&&!edge&&taskSnapshot.works.length){
+      const children=new Map((changed.works||taskSnapshot.works).map(w=>[w.id,w]));
+      for(const child of board.querySelectorAll('.work-bar[data-work]')){
+        const work=children.get(child.dataset.work);
+        if(!work)continue;
+        const g=barGeometry(work,viewWindow,zoom);
+        if(!g)continue;
+        child.style.left=g.left+'px';child.style.width=g.width+'px';
+        child.parentElement.style.setProperty('--work-left',g.left+'px');
+        child.parentElement.style.setProperty('--work-right',g.left+g.width+'px');
+        const ink=child.querySelector('.open-ink')||child;
+        for(const h of ink.querySelectorAll('.calendar-hatch,.vacation-hatch,.work-segment'))h.remove();
+        ink.insertAdjacentHTML('afterbegin',hatchHTML(roadmap(),g.hatchRange,work.slotId,taskTeamScope(t),g.hatchOffset));
+        if(work.scheduleMode==='working')for(const part of scheduleWork(roadmap(),work,taskTeamScope(t)).segments){
+          const piece=document.createElement('i');piece.className='work-segment';piece.setAttribute('aria-hidden','true');
+          piece.style.left=distance(work.start,part.start)*zoom+'px';piece.style.width=(distance(part.start,part.end)+1)*zoom+'px';child.prepend(piece);
+        }
+      }
+    }
     if(target!==t){
       el.parentElement.style.setProperty('--work-left',`${geometry.left}px`);
       el.parentElement.style.setProperty('--work-right',`${geometry.left+geometry.width}px`);
@@ -2217,7 +2608,7 @@ function startDrag(e) {
     if(moved){
       ev.preventDefault();
       const changed=changedRange();
-      if(changed.start!==initial.start||changed.end!==initial.end||changed.requestedStart!==workSnapshot.requestedStart||changed.durationDays!==workSnapshot.durationDays){
+      if((changed.works&&JSON.stringify(changed.works)!==JSON.stringify(taskSnapshot.works))||changed.start!==initial.start||changed.end!==initial.end||changed.requestedStart!==workSnapshot.requestedStart||changed.durationDays!==workSnapshot.durationDays){
         const animateRows=target!==t&&changed.start!==initial.start?captureWorkRows(t.id):null;
         if(mutate(()=>Object.assign(target,changed))){
           animateRows?.();
@@ -2239,6 +2630,12 @@ function startDrag(e) {
   el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);
   el.addEventListener('pointercancel',cancel);el.addEventListener('lostpointercapture',cancel);
 }
+document.addEventListener('keydown',e=>{
+  if(e.key==='Tab')delete document.documentElement.dataset.pointerEdit;
+},true);
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.task-row,.work-row,.bar,.release'))document.documentElement.dataset.pointerEdit='';
+},true);
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();act('save');}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea,select')&&!$('#editor').open){e.preventDefault();act('undo');}if(e.key==='Escape'&&cancelActiveDrag){e.preventDefault();cancelActiveDrag();}if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('bar')){e.preventDefault();withDialogOpener(e.target,()=>act(e.target.dataset.action,e.target.dataset.task,e.target.dataset.work));}});
 if(native){window.rmxSaveForClose=async()=>{
   if(tabClosePending)return false;
